@@ -1,7 +1,7 @@
 {
   "name": "agni",
   "version": "1.0.0",
-  "description": "AGNI — Open Source Learning Intelligence. Offline-first hybrid AI teaching & learning platform powered by Firebase AI Logic.",
+  "description": "AGNI \u2014 Open Source Learning Intelligence. Offline-first hybrid AI teaching & learning platform powered by Firebase AI Logic.",
   "private": true,
   "scripts": {
     "dev": "next dev -p 3000 2>&1 | tee dev.log",
@@ -60,7 +60,7 @@
     "date-fns": "^4.1.0",
     "embla-carousel-react": "^8.6.0",
     "firebase": "^13.4.0",
-    "firebase-admin": "^13.0.0",
+    "firebase-admin": "^14.5.1",
     "framer-motion": "^12.23.2",
     "input-otp": "^1.4.2",
     "lucide-react": "^0.525.0",
@@ -74,7 +74,7 @@
     "react-markdown": "^10.1.0",
     "react-resizable-panels": "^3.0.3",
     "recharts": "^2.15.4",
-    "sharp": "^0.34.3",
+    "sharp": "^0.35.6",
     "sonner": "^2.0.6",
     "tailwind-merge": "^3.3.1",
     "tailwindcss-animate": "^1.0.7",
@@ -94,5 +94,15 @@
     "tailwindcss": "^4",
     "tw-animate-css": "^1.3.5",
     "typescript": "^5"
+  },
+  "overrides": {
+    "@grpc/grpc-js": "1.14.7",
+    "deepmerge-ts": "8.0.2",
+    "defu": "6.1.7",
+    "effect": "3.22.1",
+    "js-cookie": "3.0.8",
+    "lodash": "4.18.1",
+    "lodash-es": "4.18.1",
+    "source-map-js": "1.3.0"
   }
 }
