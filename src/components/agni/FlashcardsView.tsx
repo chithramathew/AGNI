@@ -9,7 +9,7 @@
 
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   ArrowLeft,
@@ -368,11 +368,11 @@ function ReviewSession({
   cards: CardDoc[];
   onExit: () => void;
 }) {
-  const queue = useRef(cards.slice(0, 30));
+  const [queue] = useState(() => cards.slice(0, 30));
   const [idx, setIdx] = useState(0);
   const [flipped, setFlipped] = useState(false);
   const [done, setDone] = useState(0);
-  const card = queue.current[idx];
+  const card = queue[idx];
   const cardsCol = collection<CardDoc>("cards");
   const decksCol = collection<DeckDoc>("decks");
 
@@ -404,7 +404,7 @@ function ReviewSession({
   };
 
   const finished = !card;
-  const total = queue.current.length;
+  const total = queue.length;
 
   return (
     <div className="space-y-5">

@@ -117,7 +117,9 @@ export function LessonPlanDialog({
   );
 
   useEffect(() => {
-    if (open) void generate(false);
+    if (!open) return;
+    const pending = requestAnimationFrame(() => void generate(false));
+    return () => cancelAnimationFrame(pending);
   }, [open, generate]);
 
   return (

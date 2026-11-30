@@ -45,7 +45,7 @@ export function WhiteboardView() {
   }, []);
 
   React.useEffect(() => {
-    loadBoards();
+    const pending = requestAnimationFrame(loadBoards);
     // init canvas dark bg
     const c = canvasRef.current;
     if (c) {
@@ -55,6 +55,7 @@ export function WhiteboardView() {
         ctx.fillRect(0, 0, c.width, c.height);
       }
     }
+    return () => cancelAnimationFrame(pending);
   }, [loadBoards]);
 
   function persist(list: Board[]) {

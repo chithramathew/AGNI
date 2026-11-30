@@ -111,7 +111,8 @@ function DoubtsInner() {
   }, []);
 
   React.useEffect(() => {
-    void load();
+    const pending = requestAnimationFrame(() => void load());
+    return () => cancelAnimationFrame(pending);
   }, [load]);
 
   const refreshOne = async (id: string) => {
@@ -266,13 +267,14 @@ function DoubtsInner() {
         </div>
       )}
 
-      <AskDoubtDialog
+      {askOpen && <AskDoubtDialog
+        key={courseFilter}
         open={askOpen}
         onOpenChange={setAskOpen}
         courses={courses}
         defaultCourseId={courseFilter}
         onPosted={load}
-      />
+      />}
     </div>
   );
 }
@@ -322,14 +324,6 @@ function AskDoubtDialog({
   const [title, setTitle] = React.useState("");
   const [body, setBody] = React.useState("");
   const [busy, setBusy] = React.useState(false);
-
-  React.useEffect(() => {
-    if (open) {
-      setCourseId(defaultCourseId || "none");
-      setTitle("");
-      setBody("");
-    }
-  }, [open, defaultCourseId]);
 
   async function post() {
     if (title.trim().length < 3) {

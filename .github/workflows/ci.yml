@@ -2,7 +2,7 @@ name: AGNI Release Gate
 
 on:
   push:
-    branches: [main, "release/**"]
+    branches: [main]
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -128,12 +128,15 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "9.3.1"
-      - name: Run Android unit tests and build debug APK
+      - name: Build debug APK
         working-directory: android
-        run: gradle testDebugUnitTest assembleDebug --no-daemon
+        run: gradle assembleDebug --no-daemon
       - name: Checksum debug APK
         working-directory: android/app/build/outputs/apk/debug
         run: sha256sum *.apk > SHA256SUMS.txt
+      - name: Run Android unit tests
+        working-directory: android
+        run: gradle testDebugUnitTest --no-daemon
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -160,7 +163,8 @@ jobs:
         run: |
           set -o pipefail
           xcodebuild -version
-          xcodebuild -scheme AgniIOSApp -destination '${{ matrix.destination }}' -derivedDataPath build CODE_SIGNING_ALLOWED=NO build 2>&1 | tee build.log
+          xcodebuild -list
+          xcodebuild -scheme AgniIOS -destination '${{ matrix.destination }}' -derivedDataPath build CODE_SIGNING_ALLOWED=NO build 2>&1 | tee build.log
       - uses: actions/upload-artifact@v4
         if: always()
         with:

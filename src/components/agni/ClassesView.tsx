@@ -73,7 +73,8 @@ export function ClassesView() {
   }, []);
 
   useEffect(() => {
-    void load();
+    const pending = requestAnimationFrame(() => void load());
+    return () => cancelAnimationFrame(pending);
   }, [load]);
 
   // light polling while a room is open & online

@@ -34,9 +34,11 @@ export function SettingsView() {
   const [saving, setSaving] = React.useState(false);
   const [probing, setProbing] = React.useState(false);
 
-  React.useEffect(() => {
+  const [previousConfig, setPreviousConfig] = React.useState(rc);
+  if (rc !== previousConfig) {
+    setPreviousConfig(rc);
     setDraft(rc);
-  }, [rc]);
+  }
 
   async function save() {
     setSaving(true);

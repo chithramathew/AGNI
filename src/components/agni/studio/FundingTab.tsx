@@ -71,7 +71,8 @@ export function FundingTab({
   }, []);
 
   useEffect(() => {
-    void loadKillSwitch();
+    const pending = requestAnimationFrame(() => void loadKillSwitch());
+    return () => cancelAnimationFrame(pending);
   }, [loadKillSwitch, sync.online]);
 
   const selected = useMemo(

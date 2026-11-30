@@ -4,7 +4,7 @@
 
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { motion } from "framer-motion";
 import {
@@ -98,7 +98,7 @@ Offline? I'll answer from your cached lessons — the fire stays lit. 🔥`,
   }, []);
 
   // grounding lesson
-  const lesson = useMemo(() => {
+  const lesson = (() => {
     if (!lessonId) return null;
     for (const c of bundle.courses)
       for (const ch of c.chapters) {
@@ -106,7 +106,7 @@ Offline? I'll answer from your cached lessons — the fire stays lit. 🔥`,
         if (l) return { title: l.title, content: l.content, id: l.id };
       }
     return null;
-  }, [bundle, lessonId]);
+  })();
 
   useEffect(() => {
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" });
