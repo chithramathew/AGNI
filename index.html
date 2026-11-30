@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>AGNI EDU — Ecosystem Learning Platform</title>
+<title>AGNI EDU — Offline Demo</title>
 <style>
 :root{
   --bg:#0F0A06; --bg2:#1A120B; --card:#1A120B; --card2:#221709;
@@ -790,7 +790,7 @@ function renderAuth(){
     <div class="auth-hero">
       <div class="row" style="gap:10px"><div class="logo-mark">🔥</div><div class="logo-name" style="font-size:20px">AGNI<span>EDU</span></div></div>
       <h1>Learn the AGNI ecosystem<br><span>anywhere</span> — even offline.</h1>
-      <p>Twenty verified open-source projects — cloned, licensed and fact-checked — taught as interactive lessons across six courses. Everything works offline and syncs when you reconnect.</p>
+      <p>Twenty verified open-source projects — cloned, licensed and fact-checked — taught as interactive lessons across six courses. Explore the lessons and try the simulated sync tools. This demo saves activity on this device.</p>
       <div class="auth-feats">
         <div class="auth-feat"><span class="ic">📴</span><div>Works fully offline — writes are queued in a local outbox</div></div>
         <div class="auth-feat"><span class="ic">☁️</span><div>Firebase-style sync engine with realtime listeners & LWW conflict resolution</div></div>
@@ -799,19 +799,8 @@ function renderAuth(){
       </div>
     </div>
     <div class="auth-form">
-      <h2 id="authTitle">Welcome back</h2>
-      <div class="sub" id="authSub">Sign in to continue your learning.</div>
-      <div class="role-cards" id="roleCards">
-        <button class="role-card sel" data-role="student" onclick="pickRole('student')"><div class="t">🎓 Student</div><div class="d">Learn, practise, earn badges</div></button>
-        <button class="role-card" data-role="teacher" onclick="pickRole('teacher')"><div class="t">🧑‍🏫 Teacher</div><div class="d">Build courses & follow progress</div></button>
-      </div>
-      <div class="field"><label>Full name</label><input id="fName" placeholder="e.g. Kofi Mensah"></div>
-      <div class="field"><label>Email</label><input id="fEmail" type="email" placeholder="you@school.org"></div>
-      <div class="field"><label>Password</label><input id="fPass" type="password" placeholder="At least 4 characters"></div>
-      <button class="btn primary block" id="authBtn" onclick="doAuth()">Sign in</button>
-      <div class="hint" style="margin-top:8px">New here? <a href="javascript:void 0" onclick="toggleAuthMode()">Create an account</a></div>
-      <hr class="sep">
-      <div class="small muted" style="margin-bottom:8px">Quick demo accounts (password <span class="mono">demo123</span>):</div>
+      <h2>AGNI offline demo</h2>
+      <div class="sub">Choose a sample account. Your demo progress stays in this browser.</div>
       <div class="demo-row">
         <button class="btn sm" onclick="quickSignIn('teacher@agni.app')">🧑‍🏫 Teacher — Priya</button>
         <button class="btn sm" onclick="quickSignIn('student@agni.app')">🎓 Student — Ada</button>
@@ -827,7 +816,7 @@ function toggleAuthMode(){authMode=authMode==='signin'?'signup':'signin';
   $('#fName').style.display=authMode==='signin'?'none':'block';
   $('#authBtn').textContent=authMode==='signin'?'Sign in':'Create account';
   $('#roleCards').style.display=authMode==='signin'?'none':'grid';}
-function bindAuth(){$('#fName').style.display='none';$('#roleCards').style.display='none';}
+function bindAuth(){}
 async function doAuth(){const btn=$('#authBtn');btn.disabled=true;btn.textContent='…';
   try{if(authMode==='signup')await Auth.signUp($('#fEmail').value,$('#fPass').value,$('#fName').value,authRole);
     else await Auth.signIn($('#fEmail').value,$('#fPass').value);

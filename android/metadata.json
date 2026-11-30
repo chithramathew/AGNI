@@ -1,6 +1,0 @@
-{
-  "name": "AGNI EDU",
-  "description": "Offline-first ecosystem learning platform covering 20 verified open-source AI and spaced-repetition projects across 6 courses, with interactive lessons, quizzes, whiteboard, doubts board, live classes, notes, and simulated cloud sync.",
-  "requestFramePermissions": [],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
-}
