@@ -1,0 +1,27 @@
+{
+  "firestore": {
+    "rules": "firestore.rules",
+    "indexes": "firestore.indexes.json"
+  },
+  "hosting": {
+    "public": "public",
+    "ignore": [
+      "firebase.json",
+      "**/.*",
+      "**/node_modules/**"
+    ]
+  },
+  "apphosting": {
+    "backendId": "agni-v9-staging",
+    "rootDir": "/",
+    "ignore": [
+      ".git",
+      ".next",
+      "node_modules",
+      "android",
+      "ios",
+      "reference",
+      "firebase-debug*.log"
+    ]
+  }
+}
