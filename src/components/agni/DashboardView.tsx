@@ -111,7 +111,9 @@ export function DashboardView({
                   <Sparkles className="h-3.5 w-3.5" />
                   {firebaseReady
                     ? "Firebase AI Logic · configured"
-                    : "Demo fallback · Firebase setup required"}
+                    : caps.available
+                      ? "Local AI available · Firebase setup required"
+                      : "Demo fallback · Firebase setup required"}
                 </div>
                 <h1 className="text-2xl font-extrabold tracking-tight sm:text-3xl">
                   Welcome back, {user?.name?.split(" ")[0] ?? "learner"}.
