@@ -32,7 +32,7 @@ import {
 } from "./localdb";
 import { useAgniStore } from "@/lib/store";
 import { ContentBundle, OutboxOp, SyncResponse, SyncStatus } from "@/lib/types";
-import { flushToFirestore, firestoreSyncAvailable } from "./firestore-sync";
+import { flushToFirestore, firestoreSyncAvailable, pullLearnerDocsFromFirestore } from "./firestore-sync";
 
 type SyncListener = () => void;
 
@@ -194,12 +194,19 @@ class SyncEngine {
   async pull({ quiet = false } = {}): Promise<boolean> {
     await localdbReady; // don't race the hydration getAll
     if (typeof navigator !== "undefined" && !this.effectiveOnline) return false;
+    const scope = accountScopeVersion();
+    const accountUid = useAgniStore.getState().user?.firebaseUid;
     const local = getCachedBundle<ContentBundle>();
     const v = local?.version ?? -1;
     try {
       const res = await fetch(`/api/bootstrap?v=${v}`);
       if (!res.ok) throw new Error(`pull failed: ${res.status}`);
       const data = await res.json();
+      if (scope !== accountScopeVersion()) return false;
+      if (accountUid && this.status().backend === "firestore") {
+        await pullLearnerDocsFromFirestore(accountUid);
+        if (scope !== accountScopeVersion()) return false;
+      }
       if (data.unchanged) {
         setMeta("lastPullAt", Date.now());
         this.notify();

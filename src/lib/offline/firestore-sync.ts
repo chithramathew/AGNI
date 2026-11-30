@@ -16,17 +16,18 @@
 
 import {
   collection as fsCollection,
-  deleteDoc,
   doc as fsDoc,
   getDocs,
   query,
   where,
+  Timestamp,
   writeBatch,
   type DocumentData,
   type Firestore,
 } from "firebase/firestore";
 import { firebaseConfigured, getFirebaseAuth, getFirebaseFirestore } from "@/lib/firebase-app";
 import type { OutboxOp } from "@/lib/types";
+import { accountScopeVersion, collection, getOutbox } from "./localdb";
 
 /** Learner-owned collections that can round-trip through Firestore. */
 const FIRESTORE_SYNCABLE_COLS = new Set([
@@ -99,22 +100,27 @@ export async function flushToFirestore(ops: OutboxOp[], accountUid?: string | nu
  * Tombstones are respected by localdb's _put. Returns docs applied per col.
  */
 export async function pullLearnerDocsFromFirestore(
+  accountUid: string,
   cols: string[] = [...FIRESTORE_SYNCABLE_COLS],
 ): Promise<Record<string, number>> {
   const db = getFirebaseFirestore();
   if (!db) return {};
   const auth = getFirebaseAuth();
   const uid = auth?.currentUser?.uid;
-  if (!uid) return {};
-  const { collection } = await import("./localdb");
+  if (!uid || uid !== accountUid) return {};
+  const scope = accountScopeVersion();
   const result: Record<string, number> = {};
   for (const col of cols) {
     try {
       const snap = await getDocs(query(fsCollection(db, col), where("ownerUid", "==", uid)));
+      if (scope !== accountScopeVersion() || auth?.currentUser?.uid !== uid) break;
+      const pending = new Set(getOutbox().filter((op) => op.col === col).map((op) => op.docId));
       let n = 0;
       for (const d of snap.docs) {
+        if (pending.has(d.id)) continue;
         const data = d.data();
-        collection(col)._put({ ...data, id: d.id } as { id: string });
+        const updatedAt = data.updatedAt instanceof Timestamp ? data.updatedAt.toMillis() : data.updatedAt;
+        collection(col)._put({ ...data, updatedAt, id: d.id });
         n++;
       }
       if (n) result[col] = n;

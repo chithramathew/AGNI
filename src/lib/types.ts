@@ -324,6 +324,8 @@ export interface OutboxOp {
   nextAttemptAt?: number;
   /** Dead-letter: exceeded MAX_OUTBOX_TRIES, waits for a manual retry. */
   failed?: boolean;
+  /** Identifies the queued write when a newer edit replaces it during a flush. */
+  revision?: string;
   /** Client-side updatedAt carried with the op — used for LWW conflict resolution. */
   updatedAt?: number;
 }

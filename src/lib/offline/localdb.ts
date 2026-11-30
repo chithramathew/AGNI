@@ -429,6 +429,7 @@ interface OutboxDoc {
   tries: number;
   nextAttemptAt?: number;
   failed?: boolean;
+  revision?: string;
   updatedAt?: number;
 }
 
@@ -444,7 +445,8 @@ function enqueueOutbox(col: string, docId: string, payload: unknown, op: "set" |
     op,
     payload,
     queuedAt: existing?.queuedAt ?? Date.now(),
-    tries: existing?.tries ?? 0,
+    tries: 0,
+    revision: uuid(),
     updatedAt: Date.now(),
   };
   // a fresh write cancels any prior backoff / dead-letter for the same doc
@@ -472,7 +474,10 @@ export function takeOutboxBatch(limit = 50): OutboxOp[] {
 
 export function ackOutbox(ops: OutboxOp[], serverTime: number) {
   for (const op of ops) {
-    collection<OutboxDoc>("_outbox").remove(op.id, { sync: false });
+    const outbox = collection<OutboxDoc>("_outbox");
+    const current = outbox.getDoc(op.id);
+    if (!current || current.revision !== op.revision) continue;
+    outbox.remove(op.id, { sync: false });
     if (op.op === "set" && op.col !== "learner") {
       // stamp the source doc as synced (like Firestore's hasPendingWrites → false)
       const doc = collection<{ id: string; syncedAt?: number }>(op.col).getDoc(op.docId);
@@ -502,7 +507,7 @@ export function ackOutbox(ops: OutboxOp[], serverTime: number) {
 export function bumpOutboxTries(ops: OutboxOp[]) {
   for (const op of ops) {
     const existing = collection<OutboxDoc>("_outbox").getDoc(op.id);
-    if (!existing) continue;
+    if (!existing || existing.revision !== op.revision) continue;
     const tries = existing.tries + 1;
     const failed = tries >= MAX_OUTBOX_TRIES;
     collection<OutboxDoc>("_outbox").set(
