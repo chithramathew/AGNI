@@ -2,12 +2,11 @@
 import PackageDescription
 
 // Note: Apple Foundation Models third-party adapters require Xcode 27 / iOS 27 / macOS 27 SDKs.
-// Package manifest uses current SwiftPM minimum tags for cross-toolchain resolution.
 let package = Package(
     name: "AgniIOS",
     platforms: [
-        .iOS(.v18),
-        .macOS(.v15)
+        .iOS("27.0"),
+        .macOS("27.0")
     ],
     products: [
         .executable(name: "AgniIOSApp", targets: ["AgniIOS"]),

@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { classroom } from "@/lib/firebase";
+import { classroom } from "@/lib/server/accounts";
 import { uidFromCookies } from "@/lib/session";
 
 export async function GET(_req: Request, ctx: { params: Promise<{ id: string }> }) {

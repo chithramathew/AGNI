@@ -23,8 +23,12 @@ import { OutboxOp } from "@/lib/types";
 
 const BASE_DB_NAME = "agni-offline";
 let activeUidScope = "anon";
-const getScopedDbName = () => `${BASE_DB_NAME}:${activeUidScope}`;
-const DB_NAME = BASE_DB_NAME;
+const getScopedDbName = () => activeUidScope === "anon"
+  ? BASE_DB_NAME
+  : `${BASE_DB_NAME}:account:${activeUidScope}`;
+let scopeVersion = 0;
+export const accountScopeVersion = () => scopeVersion;
+export const hasActiveAccountScope = () => activeUidScope !== "anon";
 const DB_VERSION = 1;
 const STORE = "docs"; // { col, id, doc } — keyPath ["col", "id"]
 const CHANNEL = "agni-offline";
@@ -42,13 +46,14 @@ const versions = new Map<string, number>();
 function notify(col: string, broadcast = true) {
   versions.set(col, (versions.get(col) ?? 0) + 1);
   listeners.get(col)?.forEach((cb) => cb());
-  if (broadcast && channel) {
-    // best-effort cross-tab fanout; failures (closed channel) are ignored
-    try {
-      channel.postMessage({ kind: "notify", col });
-    } catch {
-      /* channel closed */
-    }
+  if (broadcast && !idb) broadcastCollection(col);
+}
+
+function broadcastCollection(col: string) {
+  try {
+    channel?.postMessage({ kind: "notify", col });
+  } catch {
+    // A tab may have closed the channel during sign-out.
   }
 }
 
@@ -94,7 +99,7 @@ function openDatabase(): Promise<IDBDatabase | null> {
     if (typeof indexedDB === "undefined") return resolve(null);
     let req: IDBOpenDBRequest;
     try {
-      req = indexedDB.open(DB_NAME, DB_VERSION);
+      req = indexedDB.open(getScopedDbName(), DB_VERSION);
     } catch {
       return resolve(null);
     }
@@ -112,15 +117,19 @@ function openDatabase(): Promise<IDBDatabase | null> {
 }
 
 function idbPut(col: string, id: string, doc: unknown) {
-  if (!idb) return;
+  const db = idb;
+  if (!db) return;
   writeQueue = writeQueue
     .then(
       () =>
         new Promise<void>((resolve) => {
           try {
-            const tx = idb!.transaction(STORE, "readwrite");
+            const tx = db.transaction(STORE, "readwrite");
             tx.objectStore(STORE).put({ col, id, doc });
-            tx.oncomplete = () => resolve();
+            tx.oncomplete = () => {
+              if (db === idb) broadcastCollection(col);
+              resolve();
+            };
             tx.onerror = () => resolve();
             tx.onabort = () => resolve();
           } catch {
@@ -132,15 +141,19 @@ function idbPut(col: string, id: string, doc: unknown) {
 }
 
 function idbDelete(col: string, id: string) {
-  if (!idb) return;
+  const db = idb;
+  if (!db) return;
   writeQueue = writeQueue
     .then(
       () =>
         new Promise<void>((resolve) => {
           try {
-            const tx = idb!.transaction(STORE, "readwrite");
+            const tx = db.transaction(STORE, "readwrite");
             tx.objectStore(STORE).delete([col, id]);
-            tx.oncomplete = () => resolve();
+            tx.oncomplete = () => {
+              if (db === idb) broadcastCollection(col);
+              resolve();
+            };
             tx.onerror = () => resolve();
             tx.onabort = () => resolve();
           } catch {
@@ -209,7 +222,13 @@ async function boot(): Promise<void> {
   if (typeof window === "undefined") return;
 
   // 1. open (or fall back to memory)
-  idb = await openDatabase();
+  const version = scopeVersion;
+  const db = await openDatabase();
+  if (version !== scopeVersion) {
+    db?.close();
+    return;
+  }
+  idb = db;
   backend = idb ? "indexeddb" : "memory";
 
   // 2. hydrate the memory mirror from IndexedDB
@@ -220,6 +239,7 @@ async function boot(): Promise<void> {
         const tx = idb!.transaction(STORE, "readonly");
         const req = tx.objectStore(STORE).getAll();
         req.onsuccess = () => {
+          if (version !== scopeVersion) { resolve(); return; }
           for (const row of req.result as Array<{ col: string; id: string; doc: unknown }>) {
             memGetCol(row.col).set(row.id, row.doc);
             if (row.col !== "_meta") storeEmpty = false;
@@ -233,8 +253,12 @@ async function boot(): Promise<void> {
     });
   }
 
+  if (version !== scopeVersion) return;
+
   // 3. one-time migration from the legacy localStorage layer
-  const imported = migrateLegacyLocalStorage(storeEmpty && backend === "indexeddb");
+  const imported = activeUidScope === "anon" && backend === "indexeddb"
+    ? migrateLegacyLocalStorage(storeEmpty)
+    : 0;
   if (imported > 0) {
     memGetCol("_meta").set("migratedFromLS", imported);
     idbPut("_meta", "migratedFromLS", imported);
@@ -243,7 +267,7 @@ async function boot(): Promise<void> {
   // 4. cross-tab channel (Firestore-style multi-tab snapshots)
   if (typeof BroadcastChannel !== "undefined") {
     try {
-      channel = new BroadcastChannel(CHANNEL);
+      channel = new BroadcastChannel(`${CHANNEL}:${getScopedDbName()}`);
       channel.onmessage = (e) => {
         const msg = e.data as { kind: string; col?: string };
         if (msg?.kind === "notify" && msg.col) {
@@ -263,42 +287,20 @@ async function boot(): Promise<void> {
 }
 
 async function refreshCollection(col: string) {
-  if (!idb) return;
-  await new Promise<void>((resolve) => {
-    try {
-      const tx = idb!.transaction(STORE, "readonly");
-      const idx = tx.objectStore(STORE).index("byCol");
-      const req = idx.getAllKeys(col);
-      req.onsuccess = () => {
-        const live = new Set((req.result as IDBValidKey[]).map((k) => (k as [string, string])[1]));
-        // apply remote additions/updates
-        const tx2 = idb!.transaction(STORE, "readonly");
-        const store = tx2.objectStore(STORE);
-        for (const id of live) {
-          const get = store.get([col, id]);
-          get.onsuccess = () => {
-            if (get.result) memGetCol(col).set(id, get.result.doc);
-          };
-        }
-        // drop docs deleted in the other tab
-        for (const id of Array.from(memGetCol(col).keys())) {
-          if (!live.has(id)) memGetCol(col).delete(id);
-        }
-        tx2.oncomplete = () => {
-          notify(col, false);
-          resolve();
-        };
-        tx2.onerror = () => resolve();
-      };
-      req.onerror = () => resolve();
-    } catch {
-      resolve();
-    }
-  });
+  const db = idb;
+  if (!db) return;
+  const tx = db.transaction(STORE, "readonly");
+  const req = tx.objectStore(STORE).index("byCol").getAll(col);
+  req.onsuccess = () => {
+    if (idb !== db) return;
+    const rows = req.result as Array<{ id: string; doc: unknown }>;
+    memory.set(col, new Map(rows.map(({ id, doc }) => [id, doc])));
+    notify(col, false);
+  };
 }
 
-/** Resolves when the memory mirror is hydrated (client only; instant on SSR). */
-export const localdbReady: Promise<void> =
+/** Resolves when the current account's mirror is hydrated. */
+export let localdbReady: Promise<void> =
   typeof window === "undefined" ? Promise.resolve() : boot().catch(() => void 0);
 
 // ─── Meta (small key/value docs, persisted like everything else) ──────────
@@ -629,9 +631,31 @@ export function wipeLocal() {
 }
 
 /** Isolate IndexedDB storage per authenticated account UID. */
-export function setActiveAccountScope(uid: string | null | undefined): void {
-  const next = uid && uid.trim() ? uid.trim() : "anon";
-  if (next === activeUidScope) return;
+export function setActiveAccountScope(uid: string | null | undefined): Promise<void> {
+  const next = uid?.trim() || "anon";
+  if (next === activeUidScope) return localdbReady;
+  const version = ++scopeVersion;
   activeUidScope = next;
+  channel?.close();
+  channel = null;
+  const previousDb = idb;
+  idb = null;
+  backend = "memory";
+  void writeQueue.then(() => previousDb?.close());
+  const oldCols = Array.from(memory.keys());
   memory.clear();
+  for (const col of oldCols) notify(col, false);
+
+  localdbReady = localdbReady.then(async () => {
+    if (version !== scopeVersion) return;
+    await writeQueue;
+    if (version !== scopeVersion) return;
+    idb?.close();
+    idb = null;
+    channel?.close();
+    channel = null;
+    memory.clear();
+    await boot();
+  }).catch(() => void 0);
+  return localdbReady;
 }

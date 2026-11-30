@@ -71,7 +71,7 @@ function useAuthFlow() {
         opts.intent === "signup"
           ? await agniSignUp({ name: opts.name, email: opts.email, password: useFirebase ? passwordTrimmed : undefined })
           : await agniSignIn({ name: opts.name, email: opts.email, password: useFirebase ? passwordTrimmed : undefined });
-      setUser(d);
+      await setUser(d);
       toast.success(`Welcome, ${d.name}!`);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Could not sign in");
@@ -84,7 +84,7 @@ function useAuthFlow() {
     setGoogleLoading(true);
     try {
       const d = await agniSignInWithGoogle();
-      setUser(d);
+      await setUser(d);
       toast.success(`Welcome, ${d.name}!`);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Google sign-in failed");

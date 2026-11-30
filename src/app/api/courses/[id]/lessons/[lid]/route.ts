@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { classroom } from "@/lib/firebase";
+import { classroom } from "@/lib/server/accounts";
 import { uidFromCookies } from "@/lib/session";
 
 // Mark a lesson complete (+XP server-side). Returns updated progress.

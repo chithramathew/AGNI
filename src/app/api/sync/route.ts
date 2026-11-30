@@ -9,6 +9,7 @@
 // Append-only tables (attempts, chat messages) have no conflicts by design.
 
 import { NextRequest, NextResponse } from "next/server";
+import type { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
 import { uidFromCookies } from "@/lib/session";
 import { z } from "zod";
@@ -35,6 +36,8 @@ const SyncBodySchema = z.object({
 import { OutboxOp, SyncResponse } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
+
+type TxClient = Prisma.TransactionClient;
 
 interface SyncPayload {
   deviceId: string;
@@ -100,28 +103,29 @@ async function lwwShouldApply(
 
 
 async function verifyDocOwnership(
+  tx: TxClient,
   table: "attempts" | "chats" | "decks" | "cards" | "studioProjects",
   docId: string,
   learnerId: string,
   deviceId: string,
 ): Promise<boolean> {
   if (table === "attempts") {
-    const row = await db.attempt.findUnique({ where: { id: docId }, select: { learnerId: true } });
+    const row = await tx.attempt.findUnique({ where: { id: docId }, select: { learnerId: true } });
     return !row || row.learnerId === learnerId;
   }
   if (table === "chats") {
-    const row = await db.chatMessage.findUnique({ where: { id: docId }, select: { learnerId: true } });
+    const row = await tx.chatMessage.findUnique({ where: { id: docId }, select: { learnerId: true } });
     return !row || row.learnerId === learnerId;
   }
   if (table === "studioProjects") {
-    const row = await db.studioProject.findUnique({ where: { id: docId }, select: { learnerId: true } });
+    const row = await tx.studioProject.findUnique({ where: { id: docId }, select: { learnerId: true } });
     return !row || row.learnerId === learnerId;
   }
   if (table === "decks") {
-    const row = await db.deck.findUnique({ where: { id: docId }, select: { deviceId: true } });
+    const row = await tx.deck.findUnique({ where: { id: docId }, select: { deviceId: true } });
     return !row || row.deviceId === deviceId;
   }
-  const row = await db.card.findUnique({ where: { id: docId }, include: { deck: { select: { deviceId: true } } } });
+  const row = await tx.card.findUnique({ where: { id: docId }, include: { deck: { select: { deviceId: true } } } });
   return !row || row.deck.deviceId === deviceId;
 }
 

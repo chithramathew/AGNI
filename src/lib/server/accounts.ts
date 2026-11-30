@@ -20,6 +20,8 @@
  * Remote Config lives in src/lib/server/firebase.ts (shared by both lineages).
  */
 
+import { randomUUID } from "node:crypto";
+import type { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
 
 /* ----------------------------------------------------------------------------
@@ -134,6 +136,33 @@ export async function touchUser(userId: string, xp: number) {
  * ------------------------------------------------------------------------- */
 
 export const firestore = {
+  decks: {
+    list: (userId: string) =>
+      db.deck.findMany({ where: { userId }, include: { _count: { select: { cards: true } } } }),
+    get: (id: string, userId: string) =>
+      db.deck.findUnique({ where: { id, userId }, include: { cards: true } }),
+    create: (userId: string, data: { title: string; subject: string; source: string }) =>
+      db.deck.create({ data: { id: randomUUID(), userId, ...data } }),
+    remove: async (id: string, userId: string) =>
+      (await db.deck.deleteMany({ where: { id, userId } })).count > 0,
+    addCard: (id: string, userId: string, front: string, back: string) =>
+      db.$transaction(async (tx) => {
+        if (!(await tx.deck.findUnique({ where: { id, userId } }))) return null;
+        return tx.card.create({ data: { id: randomUUID(), deckId: id, front, back } });
+      }),
+    addCards: (id: string, userId: string, cards: { front: string; back: string }[]) =>
+      db.$transaction(async (tx) => {
+        if (!(await tx.deck.findUnique({ where: { id, userId } }))) return null;
+        return tx.card.createMany({
+          data: cards.map((card) => ({ id: randomUUID(), deckId: id, ...card })),
+        });
+      }),
+    reviewCard: (id: string, userId: string, data: Prisma.CardUpdateManyMutationInput) =>
+      db.$transaction(async (tx) => {
+        const updated = await tx.card.updateMany({ where: { id, deck: { userId } }, data });
+        return updated.count ? tx.card.findUnique({ where: { id } }) : null;
+      }),
+  },
   notes: {
     list: (userId: string) =>
       db.note.findMany({

@@ -5,37 +5,87 @@ on:
     branches: [main, "release/**"]
   pull_request:
     branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   checksums:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Verify SHA-256 manifest
-        run: sha256sum -c SHA256SUMS.txt
+      - run: sha256sum -c SHA256SUMS.txt
 
   web-sqlite:
     needs: checksums
     runs-on: ubuntu-latest
+    env:
+      DATABASE_URL: file:../db/ci.db
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
       - uses: oven-sh/setup-bun@v2
-      - run: bun install
+        with:
+          bun-version: "1.4.5"
+      - run: bun install --frozen-lockfile
       - run: bun run db:generate
+      - run: touch db/ci.db
+      - run: bun run db:push
       - run: bun run typecheck
-      - run: bun run lint
+      - run: bun run lint --max-warnings=0
       - run: bun run build
+      - name: Package SQLite web build
+        run: |
+          tar -C .next/standalone -czf agni-web-sqlite.tar.gz .
+          sha256sum agni-web-sqlite.tar.gz > agni-web-sqlite.sha256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: agni-web-sqlite
+          path: agni-web-sqlite.*
 
   web-postgres:
     needs: checksums
     runs-on: ubuntu-latest
+    env:
+      DATABASE_URL: postgres://postgres:postgres@127.0.0.1:5432/agni
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: agni
+        ports: [5432:5432]
+        options: >-
+          --health-cmd "pg_isready -U postgres -d agni"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
       - uses: oven-sh/setup-bun@v2
-      - run: bun install
+        with:
+          bun-version: "1.4.5"
+      - run: bun install --frozen-lockfile
+      - run: bun run db:deploy:postgres
+      - run: bun run db:deploy:postgres
+      - run: bunx --no-install prisma migrate diff --from-schema-datasource prisma/postgres/schema.prisma --to-schema-datamodel prisma/postgres/schema.prisma --exit-code
       - run: bun run db:generate:postgres
       - run: bun run typecheck
       - run: bun run build:apphosting
+      - name: Package PostgreSQL web build
+        run: |
+          tar -C .next/standalone -czf agni-web-postgres.tar.gz .
+          sha256sum agni-web-postgres.tar.gz > agni-web-postgres.sha256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: agni-web-postgres
+          path: agni-web-postgres.*
 
   firestore-rules:
     needs: checksums
@@ -44,9 +94,27 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: "22"
-      - run: npm install --no-save @firebase/rules-unit-testing firebase-tools
-      - run: npx firebase emulators:exec --only firestore "node tests/firestore-rules.test.mjs"
+          node-version: "24"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: "1.4.5"
+      - run: |
+          mkdir "${RUNNER_TEMP}/agni-firestore"
+          cp firebase.json firestore.rules firestore.indexes.json tests/firestore-rules.test.mjs "${RUNNER_TEMP}/agni-firestore/"
+          cd "${RUNNER_TEMP}/agni-firestore"
+          printf '{"private":true}\n' > package.json
+          bun add firebase@13.4.0 @firebase/rules-unit-testing@6.0.0 firebase-tools@15.37.0
+          set -o pipefail
+          ./node_modules/.bin/firebase emulators:exec --only firestore --project agni-rules-test 'node firestore-rules.test.mjs' 2>&1 | tee firestore-rules.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: firestore-rules-report
+          path: ${{ runner.temp }}/agni-firestore/firestore-rules.log
 
   android-verify:
     needs: checksums
@@ -59,16 +127,44 @@ jobs:
           java-version: "17"
       - uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: "9.0"
+          gradle-version: "9.3.1"
       - name: Run Android unit tests and build debug APK
         working-directory: android
         run: gradle testDebugUnitTest assembleDebug --no-daemon
+      - name: Checksum debug APK
+        working-directory: android/app/build/outputs/apk/debug
+        run: sha256sum *.apk > SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: android-debug
+          path: |
+            android/app/build/outputs/apk/debug/
+            android/app/build/reports/tests/
 
   apple-verify:
     needs: checksums
-    runs-on: macos-latest
+    runs-on: xcode-27
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: macos
+            destination: generic/platform=macOS
+          - platform: ios-simulator
+            destination: generic/platform=iOS Simulator
     steps:
       - uses: actions/checkout@v4
-      - name: Resolve and build SwiftPM package
+      - name: Build Apple companion
         working-directory: ios
-        run: swift build
+        run: |
+          set -o pipefail
+          xcodebuild -version
+          xcodebuild -scheme AgniIOSApp -destination '${{ matrix.destination }}' -derivedDataPath build CODE_SIGNING_ALLOWED=NO build 2>&1 | tee build.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: apple-${{ matrix.platform }}
+          path: |
+            ios/build.log
+            ios/build/Build/Products/

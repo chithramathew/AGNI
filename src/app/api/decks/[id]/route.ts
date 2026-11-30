@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { firestore } from "@/lib/firebase";
+import { firestore } from "@/lib/server/accounts";
 import { uidFromCookies } from "@/lib/session";
 
 export async function GET(_req: Request, ctx: { params: Promise<{ id: string }> }) {

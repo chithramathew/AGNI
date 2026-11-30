@@ -89,7 +89,7 @@ export function QuizArenaView() {
             role: "system",
             content:
               "You are a quiz generator. Produce exactly the requested number of multiple-choice questions. " +
-              "Return STRICT JSON only: an array of objects {question, options[4], answerIndex (0-3), explanation}. " +
+              "Return STRICT JSON only: an array of objects {question, options[4], correctIndex (0-3), explanation}. " +
               "No markdown, no prose, no code fences.",
           },
           {
@@ -111,19 +111,34 @@ export function QuizArenaView() {
       });
 
       // The on-device model may not always return clean JSON; parse defensively.
-      let parsed: QuizQuestion[] = [];
+      let rawQuestions: unknown = [];
       try {
-        parsed = JSON.parse(result.text);
+        rawQuestions = JSON.parse(result.text);
       } catch {
         // try to extract array
         const s = result.text;
         const start = s.indexOf("[");
         const end = s.lastIndexOf("]");
-        if (start >= 0 && end > start) parsed = JSON.parse(s.slice(start, end + 1));
+        if (start >= 0 && end > start) rawQuestions = JSON.parse(s.slice(start, end + 1));
       }
-      parsed = parsed.filter(
-        (q) => q?.question && Array.isArray(q.options) && q.options.length >= 2
-      );
+      const parsed: QuizQuestion[] = [];
+      if (Array.isArray(rawQuestions)) {
+        for (const q of rawQuestions) {
+          const correctIndex = q?.correctIndex ?? q?.answerIndex;
+          if (typeof q?.question !== "string" ||
+            !Array.isArray(q.options) || q.options.length < 2 ||
+            !q.options.every((option: unknown) => typeof option === "string") ||
+            !Number.isInteger(correctIndex) || correctIndex < 0 || correctIndex >= q.options.length) {
+            continue;
+          }
+          parsed.push({
+            question: q.question,
+            options: q.options,
+            correctIndex,
+            explanation: typeof q.explanation === "string" ? q.explanation : undefined,
+          });
+        }
+      }
 
       if (!parsed.length) {
         throw new Error("Model returned no usable questions.");
@@ -188,7 +203,7 @@ export function QuizArenaView() {
   async function submitQuiz() {
     if (!questions) return;
     const score = questions.reduce(
-      (s, q, i) => s + (answers[i] === q.answerIndex ? 1 : 0),
+      (s, q, i) => s + (answers[i] === q.correctIndex ? 1 : 0),
       0
     );
     setSubmitted(true);
@@ -249,7 +264,7 @@ export function QuizArenaView() {
   }
 
   const score = questions
-    ? questions.reduce((s, q, i) => s + (answers[i] === q.answerIndex ? 1 : 0), 0)
+    ? questions.reduce((s, q, i) => s + (answers[i] === q.correctIndex ? 1 : 0), 0)
     : 0;
 
   return (
@@ -385,7 +400,7 @@ export function QuizArenaView() {
             </CardHeader>
             <CardContent className="space-y-5">
               {questions.map((q, qi) => {
-                const correct = answers[qi] === q.answerIndex;
+                const correct = answers[qi] === q.correctIndex;
                 return (
                   <div key={qi} className="rounded-lg border border-border/60 p-4">
                     <div className="mb-3 flex items-start justify-between gap-2">
@@ -402,7 +417,7 @@ export function QuizArenaView() {
                     <div className="grid gap-2">
                       {q.options.map((opt, oi) => {
                         const selected = answers[qi] === oi;
-                        const isAnswer = oi === q.answerIndex;
+                        const isAnswer = oi === q.correctIndex;
                         return (
                           <button
                             key={oi}

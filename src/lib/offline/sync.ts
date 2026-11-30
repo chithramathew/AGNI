@@ -22,6 +22,8 @@ import {
   getMeta,
   getOutbox,
   localdbReady,
+  accountScopeVersion,
+  hasActiveAccountScope,
   outboxStats,
   putCachedBundle,
   setMeta,
@@ -141,7 +143,8 @@ class SyncEngine {
   /** Push the outbox to the cloud (Firestore-like idempotent writes + deletes). */
   async flush(): Promise<{ applied: number; failed: number; conflicts: number }> {
     await localdbReady; // IndexedDB mirror hydrated before deviceId / outbox reads
-    if (this.syncing || !this.effectiveOnline) return { applied: 0, failed: 0, conflicts: 0 };
+    if (this.syncing || !this.effectiveOnline || !hasActiveAccountScope()) return { applied: 0, failed: 0, conflicts: 0 };
+    const scope = accountScopeVersion();
     const batch = takeOutboxBatch();
     if (batch.length === 0) {
       setMeta("lastSyncAt", Date.now());
@@ -164,6 +167,7 @@ class SyncEngine {
         if (!res.ok) throw new Error(`sync failed: ${res.status}`);
         data = (await res.json()) as SyncResponse;
       }
+      if (scope !== accountScopeVersion()) return { applied: data.applied, failed: 0, conflicts: data.conflicts ?? 0 };
       ackOutbox(batch, data.serverTime);
       setMeta("lastSyncAt", Date.now());
       if (data.conflicts) setMeta("lastFlushConflicts", data.conflicts);
@@ -175,7 +179,7 @@ class SyncEngine {
       }
       return { applied: data.applied, failed: 0, conflicts: data.conflicts ?? 0 };
     } catch {
-      bumpOutboxTries(batch);
+      if (scope === accountScopeVersion()) bumpOutboxTries(batch);
       return { applied: 0, failed: batch.length, conflicts: 0 };
     } finally {
       this.syncing = false;

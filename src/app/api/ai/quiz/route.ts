@@ -99,15 +99,15 @@ export async function POST(request: NextRequest) {
 
       const start = performance.now();
       try {
-        const questions = await cloudQuiz(topic, count, difficulty);
+        const { questions, model } = await cloudQuiz(topic, count, difficulty);
         const latencyMs = Math.round(performance.now() - start);
         await firestore.usage.log({
-          userId, source: "cloud", modelName: "gemini-cloud-fallback", feature: "quiz",
+          userId, source: "cloud", modelName: model, feature: "quiz",
           inputChars: topic.length, outputChars: JSON.stringify(questions).length, latencyMs, success: true,
         });
         return NextResponse.json({
           content: JSON.stringify(questions), questions, latencyMs, source: "cloud",
-          modelName: "gemini-cloud-fallback", demoFallback: true,
+          modelName: model, demoFallback: true,
         });
       } catch (err) {
         const latencyMs = Math.round(performance.now() - start);

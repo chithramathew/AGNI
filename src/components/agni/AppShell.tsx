@@ -165,7 +165,7 @@ export function AppShell({
   async function signOut() {
     const { agniSignOut } = await import("@/lib/firebase-auth");
     await agniSignOut().catch(() => void 0);
-    setUser(null);
+    await setUser(null);
   }
 
   return (

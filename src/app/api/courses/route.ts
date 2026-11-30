@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
-import { classroom, getUser } from "@/lib/firebase";
+import { classroom, getUser } from "@/lib/server/accounts";
 import { uidFromCookies } from "@/lib/session";
-import { seedCoursesIfNeeded } from "@/lib/seed";
+import { seedClassroomIfNeeded } from "@/lib/seed-classroom";
 import { z } from "zod";
 
 export async function GET() {
@@ -10,7 +10,7 @@ export async function GET() {
   // Seed inbuilt courses against the first signed-in user if none exist.
   // (In production these would be authored by an admin/system account.)
   const any = await getUser(userId);
-  if (any) await seedCoursesIfNeeded(any.id);
+  if (any) await seedClassroomIfNeeded(any.id);
   const courses = await classroom.list(userId);
   return NextResponse.json({ courses });
 }

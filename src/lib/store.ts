@@ -6,6 +6,7 @@
 
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
+import { setActiveAccountScope } from "@/lib/offline/localdb";
 import { TutorPrefs } from "@/lib/types";
 
 /** The four Studio AI modes — mirrored from lib/hybrid-ai.ts. */
@@ -74,7 +75,7 @@ interface AgniState {
   setAiMode: (m: AIMode) => void;
   setFundingOptIn: (v: boolean) => void;
   setGuestMode: (v: boolean) => void;
-  setUser: (u: AgniUser | null) => void;
+  setUser: (u: AgniUser | null) => Promise<void>;
   setHydrated: (v: boolean) => void;
   setFirebaseReady: (v: boolean) => void;
   setRemoteConfig: (rc: Partial<RemoteConfigState>) => void;
@@ -136,7 +137,11 @@ export const useAgniStore = create<AgniState>()(
       setAiMode: (m) => set({ aiMode: m }),
       setFundingOptIn: (v) => set({ fundingOptIn: v }),
       setGuestMode: (v) => set({ guestMode: v }),
-      setUser: (u) => set({ user: u, ...(u ? { guestMode: false } : {}) }),
+      setUser: async (u) => {
+        const ready = setActiveAccountScope(u?.id);
+        set({ user: u, ...(u ? { guestMode: false } : {}) });
+        await ready;
+      },
       setHydrated: (v) => set({ hydrated: v }),
       setFirebaseReady: (v) => set({ firebaseReady: v }),
       setRemoteConfig: (rc) => set((s) => ({ remoteConfig: { ...s.remoteConfig, ...rc } })),

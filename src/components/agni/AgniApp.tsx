@@ -114,8 +114,8 @@ export function AgniApp() {
     // 1. Resolve the signed-in account (HMAC session cookie).
     fetch("/api/auth")
       .then((r) => r.json())
-      .then((d: { user: AgniUser | null }) => {
-        if (alive && d.user) setUser(d.user);
+      .then(async (d: { user: AgniUser | null }) => {
+        if (alive && d.user) await setUser(d.user);
       })
       .catch(() => void 0)
       .finally(() => {

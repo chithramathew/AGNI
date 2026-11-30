@@ -29,9 +29,12 @@ export async function cloudChat(
   return { text, model: process.env.NEXT_PUBLIC_FIREBASE_CLOUD_MODEL || "gemini-4-hydrogen" };
 }
 
-export async function cloudSummarize(text: string): Promise<{ summary: string; model: string }> {
+export async function cloudSummarize(
+  text: string,
+  { mode = "brief" }: { mode?: "brief" | "detailed" } = {},
+): Promise<{ summary: string; model: string }> {
   const summary = await llmChat(
-    [{ role: "user", content: `Summarize the following study material clearly in concise bullets:\n\n${text.slice(0, 12000)}` }],
+    [{ role: "user", content: `Summarize the following study material clearly in ${mode === "detailed" ? "detailed bullets" : "concise bullets"}:\n\n${text.slice(0, 12000)}` }],
     { temperature: 0.3 },
   );
   return { summary, model: process.env.NEXT_PUBLIC_FIREBASE_CLOUD_MODEL || "gemini-4-hydrogen" };
@@ -40,12 +43,13 @@ export async function cloudSummarize(text: string): Promise<{ summary: string; m
 export async function cloudQuiz(
   topic: string,
   count = 5,
+  difficulty = "medium",
 ): Promise<{ questions: QuizQuestion[]; model: string }> {
   const raw = await llmChat(
     [
       {
         role: "user",
-        content: `Generate ${count} multiple-choice quiz questions on "${topic}". Return strict JSON: {"questions":[{"question":"...","options":["A","B","C","D"],"correctIndex":0,"explanation":"..."}]}`,
+        content: `Generate ${count} ${difficulty} difficulty multiple-choice quiz questions on "${topic}". Return strict JSON: {"questions":[{"question":"...","options":["A","B","C","D"],"correctIndex":0,"explanation":"..."}]}`,
       },
     ],
     { temperature: 0.4 },

@@ -15,7 +15,7 @@
    ```
 3. **Create & deploy PostgreSQL migrations (App Hosting)**
    ```bash
-   npx prisma migrate dev --schema=prisma/schema.postgres.prisma --name init_postgres
+   npx prisma migrate dev --schema=prisma/postgres/schema.prisma --name init_postgres
    bun run db:deploy:postgres
    ```
 4. **Firebase Console & Emulator gates**

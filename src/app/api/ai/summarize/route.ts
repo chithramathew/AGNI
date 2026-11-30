@@ -29,10 +29,10 @@ export async function POST(req: Request) {
 
   const start = performance.now();
   try {
-    const summary = await cloudSummarize(text, { mode });
+    const { summary, model } = await cloudSummarize(text, { mode });
     const latencyMs = Math.round(performance.now() - start);
     await firestore.usage.log({
-      userId, source: "cloud", modelName: "gemini-cloud-fallback", feature: "summarize",
+      userId, source: "cloud", modelName: model, feature: "summarize",
       inputChars: text.length, outputChars: summary.length, latencyMs, success: true,
     });
     return NextResponse.json({ content: summary, latencyMs, source: "cloud", demoFallback: true });

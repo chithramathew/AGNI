@@ -27,13 +27,13 @@ export async function POST(req: Request) {
 
   const start = performance.now();
   try {
-    const { content } = await cloudChat(body.messages, { temperature: body.temperature });
+    const { text: content, model } = await cloudChat(body.messages, { temperature: body.temperature });
     const latencyMs = Math.round(performance.now() - start);
 
     await firestore.usage.log({
       userId,
       source: "cloud",
-      modelName: "gemini-cloud-fallback",
+      modelName: model,
       feature: "chat",
       inputChars: body.messages.reduce((s, m) => s + m.content.length, 0),
       outputChars: content.length,

@@ -64,7 +64,7 @@ env:
     secret: FIREBASE_SERVICE_ACCOUNT_JSON
     availability:
       - RUNTIME
-  # Bind DATABASE_URL to a durable managed PostgreSQL instance (use prisma/schema.postgres.prisma)
+  # Bind DATABASE_URL to a durable managed PostgreSQL instance (use prisma/postgres/schema.prisma)
   - variable: DATABASE_URL
     secret: DATABASE_URL
     availability:
