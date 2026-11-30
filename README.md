@@ -1,240 +1,168 @@
-# AGNI — Open Source Learning Intelligence
+# 🔥 AGNI — Open Source Learning Intelligence
 
-**Offline-first Hybrid Learning OS · Learn · Teach · Grow**
+<p align="center">
+  <img src="docs/assets/agni-banner.jpg" alt="AGNI — Open Source Learning Intelligence" width="100%" />
+</p>
 
-AGNI (Sanskrit: *fire*) is a unified open-source learning application built on
-the AGNI Final mac Next.js foundation and the strongest AGNI EDU learning
-experiences. Core learning functionality has **no mandatory cloud dependency** —
-every lesson, quiz, flashcard review, note and whiteboard works offline, and
-everything syncs when you come back online.
+<p align="center"><strong>Learn intelligently. Teach creatively. Build without boundaries.</strong></p>
 
-> **Core product promise:** learning records and core learning workflows remain
-> usable without a network connection. AI inference and cross-device cloud sync
-> are optional services; neither is a prerequisite for opening saved lessons,
-> notes, flashcards, and cached learning content.
+<p align="center">
+  <img src="https://img.shields.io/badge/License-MIT-orange?style=for-the-badge" alt="MIT License" />
+  <img src="https://img.shields.io/badge/AI-Firebase%20AI%20Logic-blue?style=for-the-badge" alt="Firebase AI Logic integration" />
+  <img src="https://img.shields.io/badge/Architecture-Hybrid%20AI-purple?style=for-the-badge" alt="Hybrid AI architecture" />
+  <img src="https://img.shields.io/badge/Approach-Offline--First-green?style=for-the-badge" alt="Offline-first" />
+</p>
 
-## Product architecture
+<p align="center">
+  <a href="https://github.com/chithramathew/AGNI">GitHub repository</a> ·
+  <a href="https://firebase.google.com/docs/ai-logic">Firebase AI Logic</a> ·
+  <a href="https://firebase.google.com/docs">Firebase documentation</a>
+</p>
 
-```text
-AGNI React application (Next.js 16 / React 19 / TypeScript)
-  ├─ Learn: courses · lessons · quizzes · FSRS-6 · notes · AI tutor
-  ├─ Teach: classroom · assignments · lesson plans · whiteboard
-  ├─ Grow: progress · XP · streaks · badges · certificates
-  └─ Discover: library · sources · ecosystem registry
+AGNI (*fire* in Sanskrit) is an open-source teaching and learning platform built around an offline-first product experience and a hybrid AI architecture. It brings together a tutor, notes, flashcards, quizzes, classroom tools, progress tracking, and optional Firebase services.
 
-Local-first data plane
-  ├─ IndexedDB document store + in-memory read mirror
-  ├─ persistent write outbox + retry metadata
-  ├─ BroadcastChannel cross-tab notifications
-  └─ cached content bundle + localStorage migration
+> **Demo status:** The recorded walkthrough shows the real AGNI application. The recording environment had no Firebase project configuration and no installed on-device model. A tutor prompt returned the app’s offline-service fallback; successful live Firebase inference, Firebase sign-in, App Check attestation, Firestore operations, and Remote Config activation were **not verified** in this demo.
 
-Optional cloud services
-  ├─ Firebase AI Logic (Web SDK) + App Check
-  ├─ Firebase Remote Config (when Firebase is configured)
-  └─ AGNI application API + Prisma / SQLite persistence
-```
+## Demo
 
-## What's inside
+[![Watch the AGNI Firebase AI Logic integration demo](docs/assets/agni-youtube-thumbnail.jpg)](https://youtu.be/D10UsWjCdRs)
+
+The thumbnail is also available as a [YouTube upload asset](docs/assets/agni-youtube-thumbnail.jpg). The dashboard image below is a genuine capture from the running app, not a mockup.
+
+![AGNI dashboard from the recorded application](docs/assets/agni-dashboard.png)
+
+## What AGNI includes
 
 ### Learn
-- **Interactive exploration lessons** — state-graph cards, answer
-  classification, progressive hints, solution unlocks, checkpoints & resume.
-- **Quizzes** with +3/−1 marking, graded fully on-device (flight-mode exams).
-- **FSRS-6 spaced-repetition flashcards** — ts-fsrs runs client-side.
-- **Personal AI tutor** — four AI modes (Local only / Hybrid / Cloud first /
-  Cloud); answers from cached lessons when offline. No silent fallbacks —
-  route receipts on every call.
-- **Notes + Summarizer · Quiz Arena** — capture, tag and summarize study
-  notes; AI-generated quizzes from any topic or note.
-- **Doubts Board** — community Q&A: ask (+5 XP), answer (+10 XP), upvote,
-  accept the best explanation (+15 XP to the answerer).
-- **Global search** — one box across lessons, registry sources, notes,
-  classroom courses and doubts; the Library and Registry search fully offline.
+
+- Lessons, quizzes, flashcards, notes, and a personal tutor.
+- A Doubts Board for learner questions and explanations.
+- Search across learning content and curated sources.
+- Local learning workflows designed to remain useful without a connection.
 
 ### Teach
-- **Classroom** — authored courses, lessons, assignments, submissions and
-  grading; XP shared across all of AGNI; completion certificates.
-- **Live Rooms** — open teaching rooms, join codes, raised hands.
-- **Studio** — sensitive community plans with four AI modes, deterministic
-  redaction, precise submission previews and route receipts.
-- **Whiteboard** — canvas draw, multi-color, save & load boards (offline).
 
-### Discover
-- **Verified Ecosystem Registry** — 20 open-source projects cloned, read and
-  verified before they earned a page: 11 verified, 5 corrected, 3 replaced,
-  1 low-confidence, with licenses and status notes from the repos themselves.
-- **Sources directory** — 48 curated open-education projects + 10
-  research topics + 20 external top picks, all offline.
+- Courses, lessons, assignments, submissions, and grading.
+- Live teaching rooms, lesson planning, and a canvas whiteboard.
 
-### Grow
-- **Dashboard & Progress** — streaks, XP, activity heatmap, on-device vs cloud
-  usage analytics.
-- **Leaderboard** — every learner ranked by server-computed XP.
-- **Profile & badges** — levels, badges, recent activity.
-- **Sync console** — outbox inspection, manual flush/pull, storage quota +
-  persistence, network simulator, JSON export, wipe, backend switcher,
-  tombstone/dead-letter/conflict stats and a manual retry.
+### Grow and discover
 
-### Platform
-- **Firebase Authentication (real)** — email + password and Google sign-in via
-  the Firebase Auth SDK when configured; the verified RS256 ID token is bound
-  to the HMAC session cookie by `/api/auth/firebase` (Google
-  public-certificate verification, no firebase-admin needed). Without
-  config, the same UI runs on the AGNI mirror session.
-- **Firestore cloud sync (real)** — switch the sync backend in the Sync
-  console: AGNI API (Prisma/SQLite mirror, zero-config) or **Firestore**
-  (writeBatch merge-writes, deleteDoc tombstones, auth-scoped pull). Ships
-  with `firestore.rules` (ownership + App Check enforced).
-- **Persistent outbox (production-grade)** — IndexedDB-queued ops with
-  exponential-backoff retries, dead-lettering after 8 tries, deletion
-  tombstones that survive pulls, and deterministic last-write-wins conflict
-  resolution.
-- **Route receipts** — every AI answer carries a serving receipt: provable
-  for Chrome Prompt API and the demo fallback, honestly marked
-  `ON-DEVICE·EST` where the Firebase SDK can only estimate serving location.
-- **Firebase-compatible server** — HMAC session cookies, Firestore-mirrored
-  Prisma persistence, Remote Config, App Check, reCAPTCHA-ready.
-- **PWA** — installable, service-worker app-shell cache, offline assets.
-- **Android companion** — native Kotlin/Compose app under `android/` with the
-  same architecture: Room document store + outbox, Firebase AI Logic, App
-  Check (see `android/README.md`).
+- Progress, streaks, XP, badges, and learning activity views.
+- A library, curated open-education sources, and a verified project registry.
+- A sync console for inspecting queued work and choosing the configured sync backend.
 
-## Hybrid AI
+Feature availability depends on the current implementation, local environment, and any required service configuration. Firebase and on-device AI features are optional; their presence in the code does not mean a deployment is configured or that a particular model is available.
 
-The browser AI adapter is in `src/lib/hybrid-ai.ts`. The Firebase Web SDK
-(`firebase/ai`) is the intended primary inference path. The project also has a
-Chrome Prompt API on-device adapter and a clearly identified server-side demo
-fallback for environments where Firebase is not configured.
+## Firebase AI Logic and hybrid AI
 
-For the Firebase hybrid path, use a supported desktop Chrome version and
-Firebase AI Logic Web SDK version documented by Firebase. Firebase's current
-web hybrid guide specifies Chrome desktop 139+ for Prompt API on-device
-inference and SDK 12.5.0+. Model availability is device/browser dependent; do
-not assume every visitor has Gemini Nano installed or eligible.
+The browser integration uses the Firebase AI Logic Web SDK (`firebase/ai`). When Firebase is configured, AGNI can request an inference mode such as `PREFER_ON_DEVICE`, `ONLY_ON_DEVICE`, or `PREFER_IN_CLOUD`. A Chrome built-in AI path and a clearly labelled server fallback are also present. Model availability and the request route depend on browser support, device eligibility, network, and Firebase configuration.
 
-**Important implementation limitation:** Firebase AI Logic's SDK does not
-expose a reliable per-response indicator of whether a `PREFER_ON_DEVICE`
-request was served locally or in the cloud in this application's current
-adapter. Any source badge or telemetry derived from the requested mode is an
-estimate, not authoritative proof of the serving location. Treat it as such
-until the SDK exposes a verifiable route receipt or the adapter is revised.
+The SDK does not provide a definitive per-response indicator for whether a `PREFER_ON_DEVICE` request was served locally or in the cloud. AGNI marks that route attribution as an estimate rather than presenting the requested mode as proof.
 
-## Firebase products and integration status
+The core request path in [`src/lib/hybrid-ai.ts`](src/lib/hybrid-ai.ts) is:
 
-| Product | Current project state |
-|---|---|
-| Firebase AI Logic | Web SDK adapter live in `hybrid-ai.ts`; requires Firebase project configuration; serving receipts marked estimate-vs-verified |
-| App Check | Official Web SDK initialization (reCAPTCHA Enterprise / debug flow); requires Firebase Console setup |
-| Remote Config | Real Web SDK fetch/activate with cached server/local fallback |
-| Authentication | **Real sign-in implemented**: email+password, Google popup, `onAuthStateChanged`; ID tokens verified server-side (RS256 + Google certs) and bound to the AGNI session. Activates with Firebase config; mirror session otherwise |
-| Firestore | **Real sync adapter implemented**: writeBatch merge/deletes + auth-scoped pull, selectable per session in the Sync console; requires Firebase config + sign-in; `firestore.rules` included |
-| Outbox | **Production-grade**: retries with exponential backoff, dead-letter queue, delete tombstones, deterministic LWW conflict resolution |
+```ts
+const ai = getAgnI();
+if (!ai) return null;
 
-Do not describe the Prisma/SQLite mirror as Firestore, or the local API debug
-header as a Firebase App Check token. The legacy `/api/app-check` endpoint is
-only an internal development guard for legacy AGNI API routes; Firebase AI
-Logic uses the official Firebase App Check SDK. Before production, replace the
-legacy API guard with verified Firebase App Check tokens (Firebase Admin SDK or
-trusted backend verification) and enforce server-side authorization.
+const model = getFirebaseModel(ai, systemInstruction, temperature, mode);
+const contents = toFirebaseContents(messages);
+const result = await model.generateContent({ contents, systemInstruction });
+```
 
-## Offline data and synchronization
+The Firebase client bootstrap in [`src/lib/firebase-app.ts`](src/lib/firebase-app.ts) initializes the configured app and exposes Firebase AI Logic, Authentication, Firestore, App Check, and Remote Config accessors. Firebase AI Logic uses `GoogleAIBackend`; App Check initialization is attempted before the AI client is created.
 
-The browser data engine is implemented in `src/lib/offline/localdb.ts` and
-`src/lib/offline/sync.ts`:
+### Firebase integration status
 
-- IndexedDB stores documents and the `_outbox` persistently.
-- A memory mirror keeps UI reads synchronous after hydration.
-- Writes update the local mirror and queue a pending sync operation.
-- BroadcastChannel notifies other tabs about changed collections.
-- Cached content bundles support previously downloaded learning content.
-- When online, the client posts queued operations to `/api/sync` and pulls
-  content versions from `/api/bootstrap`.
+| Service | Implemented path | Demo verification |
+| --- | --- | --- |
+| Firebase AI Logic | Web SDK model adapter and `generateContent` request | Not verified live; no Firebase project configuration was available |
+| Firebase Authentication | Firebase Auth client and session integration paths | Not verified with a Firebase account |
+| App Check | Official SDK path for reCAPTCHA Enterprise and development debug mode | Not verified; no site key or registered project was available |
+| Cloud Firestore | Auth-scoped client sync adapter and security rules | Not verified; no Firebase-authenticated session was available |
+| Remote Config | SDK initialization and `fetchAndActivate`, with local/server defaults | Not verified against a Firebase project |
 
-The current cloud sync destination defaults to the AGNI Next.js API backed by
-Prisma and SQLite; switching the backend to **Firestore** in the Sync console
-routes the same outbox through the real Firebase cloud (writeBatch merge
-writes + deleteDoc) once Firebase is configured and you are signed in.
-Conflict handling is deterministic on both backends: last-write-wins on
-`updatedAt`, delete tombstones that prevent resurrection, exponential-backoff
-retries with a dead-letter queue surfaced in the Sync console.
+See [`HYBRID_AI_IMPLEMENTATION.md`](HYBRID_AI_IMPLEMENTATION.md) and [`docs/TECHNICAL-VERIFICATION.md`](docs/TECHNICAL-VERIFICATION.md) for implementation details and the limits of the recorded run.
 
-Remaining for a fully cloud-native deployment: migrate the AGNI API's
-relational mirror itself to Firestore server-side, and add automated
-multi-device conflict test suites.
+## Architecture
+
+```text
+                       AGNI learning application
+                                   │
+                  ┌────────────────┴────────────────┐
+                  │                                 │
+         Local learning data                 Hybrid AI adapter
+      IndexedDB · cached content        ┌──────────┼───────────┐
+         queued sync work               │          │           │
+                                 Firebase AI   Chrome built-in  Clearly labelled
+                                 Logic SDK      AI, if available  server fallback
+                                     │
+                           on-device preference or
+                              configured cloud path
+```
+
+Local persistence and cloud inference are separate concerns: offline-capable app workflows do not imply that AI inference is available offline. AGNI also includes an AGNI API backed by Prisma/SQLite; that mirror is not Firebase Firestore.
+
+## Technology
+
+- Next.js 16, React 19, and TypeScript
+- Prisma and SQLite for the AGNI API persistence path
+- IndexedDB and a queued synchronization outbox
+- Firebase JavaScript SDK: AI Logic, Authentication, App Check, Firestore, and Remote Config
+- Tailwind CSS, Zustand, and a progressive web app shell
+- Android companion under [`android/`](android/)
+
+See [`package.json`](package.json) and the platform documentation for exact versions and setup.
 
 ## Run locally
 
-Requirements: Node.js 20+ (or a compatible Bun release), and a supported
-package manager.
+Requirements: Node.js 20 or newer and npm, pnpm, or Bun.
 
 ```bash
-bun install                 # or npm install
+npm install
 cp .env.example .env
-bun run db:generate
-bun run db:push
-bun run dev                 # http://localhost:3000
+npx prisma generate
+npx prisma db push
+npm run dev
 ```
 
-If using npm, the equivalent commands are `npm install`, `npx prisma generate`,
-`npx prisma db push`, and `npm run dev`.
+Open <http://localhost:3000>. If using SQLite, check that `DATABASE_URL` in `.env` points to a writable local database path. The example environment file contains placeholders only.
 
-## Firebase setup
+## Configure Firebase
 
-1. Create a Firebase project and register the Web app.
-2. Enable Firebase AI Logic and choose the Gemini API provider in the Firebase
-   Console guided setup.
-3. Add the Web app configuration values from `.env.example`.
-4. Configure App Check with reCAPTCHA Enterprise and add its site key.
-5. For local development, set `NEXT_PUBLIC_APPCHECK_DEBUG=true`, run the app,
-   copy the debug token printed in the browser console, and safelist it under
-   Firebase Console → App Check → your app → Debug tokens.
-6. Configure Remote Config keys used by AGNI. Cached defaults remain available
-   when Remote Config cannot be reached.
-7. Configure Authentication providers and Firestore rules before wiring those
-   services into the app's canonical identity and sync flows.
+1. Create a Firebase project and register the web app.
+2. Enable Firebase AI Logic and select a supported provider in the Firebase console.
+3. Set the `NEXT_PUBLIC_FIREBASE_*` values from your registered web app in local environment configuration.
+4. Configure the Authentication providers and App Check provider required by your deployment.
+5. Review and deploy `firestore.rules` before using Firestore sync.
+6. Add and publish the Remote Config parameters used by the app if you need remotely managed defaults.
 
-Never commit a real App Check debug token, service account, API secret, or
-production environment file. Debug tokens are for development only. Production
-web clients must use an appropriate attestation provider and App Check must be
-enforced for Firebase AI Logic.
+Never commit a production `.env`, service account key, private token, or App Check debug token. Client configuration and project provisioning do not prove that a model request or Firebase product operation succeeds; verify each service in the intended Firebase project.
 
-## Technology stack
+## Security and known limits
 
-- Next.js 16 · React 19 · TypeScript
-- Prisma · SQLite · Zustand
-- IndexedDB · BroadcastChannel · PWA service worker
-- Firebase JavaScript SDK · Firebase AI Logic · App Check · Remote Config
-- ts-fsrs (FSRS-6) · Tailwind CSS 4 · shadcn/ui primitives · framer-motion
+- Firebase services require project configuration and console-side setup.
+- The local Prisma/SQLite API is a separate persistence path from Firestore.
+- Firebase AI Logic serving location may be estimated where the SDK does not expose a verifiable per-request route.
+- App Check protections require correct provider setup and enforcement in Firebase Console.
+- Production deployment, supported-device on-device inference, and multi-device sync should be validated in the target environment.
 
-## Finalization checklist
+## Contributing
 
-- [x] Configure-or-fallback code paths for Firebase AI Logic, App Check and
-      Remote Config (activates automatically with NEXT_PUBLIC_FIREBASE_*).
-- [x] Real Firebase Authentication sign-in + session management, with
-      server-side ID-token verification binding the AGNI session cookie.
-- [x] Real Firestore sync adapter (client writeBatch/deletes + pull) with
-      `firestore.rules`, selectable per session alongside the AGNI API backend.
-- [x] Persistent outbox: exponential-backoff retries, dead-letter queue,
-      deletion tombstones, deterministic last-write-wins conflict resolution.
-- [x] Hybrid AI serving receipts: verified for provable routes, honestly
-      marked as estimates where the SDK cannot prove serving location.
-- [x] Release: reproducible master zip (fixed epoch, sorted members),
-      SHA256SUMS.txt for every member + sidecar hash, Android companion
-      included.
-- [ ] Run the production build and end-to-end tests on release infrastructure
-      (`npm run build` is disabled in the AGNI build sandbox; typecheck, lint
-      and dev-server E2E are verified here).
-- [ ] Verify hybrid inference on supported Chrome hardware and record only
-      serving-source telemetry that can be proven.
+Contributions from developers, educators, learners, and researchers are welcome.
 
-Verified in this workspace: dependency install, `tsc --noEmit` typecheck,
-ESLint, dev-server render and end-to-end route smoke tests (see
-AGNI-FINALIZATION-REPORT.md).
+1. Fork the repository and create a feature branch.
+2. Make a focused change and add or update relevant checks.
+3. Run the checks for the area you changed.
+4. Open a pull request with a clear description and verification notes.
 
 ## License
 
-Apache-2.0. See [LICENSE](LICENSE) and [NOTICE](NOTICE).
+AGNI is distributed under the [MIT License](LICENSE).
 
-Registry ground rules: MIT / Apache-2.0 sources may be adapted with
-attribution. GPL-3.0, CC BY-NC 4.0, custom-license and unlicensed repos are
-linked and referenced only — their code is never incorporated into AGNI.
+## Links
+
+- [Source repository](https://github.com/chithramathew/AGNI)
+- [Firebase AI Logic documentation](https://firebase.google.com/docs/ai-logic)
+- [Firebase documentation](https://firebase.google.com/docs)
+- [Three-minute AGNI demo](https://youtu.be/D10UsWjCdRs)
