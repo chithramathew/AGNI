@@ -30,6 +30,7 @@ import {
   takeOutboxBatch,
   uuid,
 } from "./localdb";
+import { useAgniStore } from "@/lib/store";
 import { ContentBundle, OutboxOp, SyncResponse, SyncStatus } from "@/lib/types";
 import { flushToFirestore, firestoreSyncAvailable } from "./firestore-sync";
 
@@ -144,6 +145,8 @@ class SyncEngine {
   async flush(): Promise<{ applied: number; failed: number; conflicts: number }> {
     await localdbReady; // IndexedDB mirror hydrated before deviceId / outbox reads
     if (this.syncing || !this.effectiveOnline || !hasActiveAccountScope()) return { applied: 0, failed: 0, conflicts: 0 };
+    const account = useAgniStore.getState().user;
+    if (!account) return { applied: 0, failed: 0, conflicts: 0 };
     const scope = accountScopeVersion();
     const batch = takeOutboxBatch();
     if (batch.length === 0) {
@@ -156,13 +159,13 @@ class SyncEngine {
       let data: SyncResponse;
       if (this.status().backend === "firestore") {
         // Real Firestore path: writeBatch with merge semantics + deleteDoc.
-        const applied = await flushToFirestore(batch);
+        const applied = await flushToFirestore(batch, account.firebaseUid);
         data = { ok: true, applied, serverTime: Date.now(), conflicts: 0 };
       } else {
         const res = await fetch("/api/sync", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ deviceId: this.deviceId, ops: batch }),
+          body: JSON.stringify({ accountId: account.id, deviceId: this.deviceId, ops: batch }),
         });
         if (!res.ok) throw new Error(`sync failed: ${res.status}`);
         data = (await res.json()) as SyncResponse;

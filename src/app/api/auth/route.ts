@@ -47,6 +47,7 @@ export async function GET() {
   return NextResponse.json({
     user: {
       id: user.id,
+      firebaseUid: user.firebaseUid,
       email: user.email,
       name: user.name,
       streak: user.streak,

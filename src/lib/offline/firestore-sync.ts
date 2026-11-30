@@ -59,12 +59,12 @@ function stripUndefined(data: DocumentData): DocumentData {
  * Returns the number of ops applied. Throws on failure — the SyncEngine
  * keeps the ops queued and applies its retry/backoff policy.
  */
-export async function flushToFirestore(ops: OutboxOp[]): Promise<number> {
+export async function flushToFirestore(ops: OutboxOp[], accountUid?: string | null): Promise<number> {
   const db: Firestore | null = getFirebaseFirestore();
   if (!db) throw new Error("Firestore not configured");
   const auth = getFirebaseAuth();
   const uid = auth?.currentUser?.uid;
-  if (!uid) throw new Error("Firestore sync requires Firebase Authentication");
+  if (!uid || uid !== accountUid) throw new Error("Firestore session does not match the active account");
 
   let applied = 0;
   // Firestore writeBatch limit is 500; the outbox batch is 50 — one batch is enough,
@@ -88,6 +88,7 @@ export async function flushToFirestore(ops: OutboxOp[]): Promise<number> {
       }
       applied++;
     }
+    if (auth?.currentUser?.uid !== uid) throw new Error("Firestore account changed during sync");
     await batch.commit();
   }
   return applied;

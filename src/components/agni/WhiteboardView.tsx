@@ -11,6 +11,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { collection } from "@/lib/offline/localdb";
+import { useCollection } from "@/lib/offline/hooks";
 import { useAgniStore } from "@/lib/store";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
@@ -32,36 +34,18 @@ export function WhiteboardView() {
   const [color, setColor] = React.useState("#f97316");
   const [size, setSize] = React.useState(3);
   const [eraser, setEraser] = React.useState(false);
-  const [boards, setBoards] = React.useState<Board[]>([]);
+  const accountId = useAgniStore((state) => state.user?.id);
+  const boards = useCollection<Board>("whiteboards").toSorted((a, b) => b.savedAt - a.savedAt);
   const [name, setName] = React.useState("");
 
-  const loadBoards = React.useCallback(() => {
-    try {
-      const raw = localStorage.getItem("agni-boards");
-      if (raw) setBoards(JSON.parse(raw) as Board[]);
-    } catch {
-      /* ignore */
-    }
-  }, []);
-
   React.useEffect(() => {
-    const pending = requestAnimationFrame(loadBoards);
-    // init canvas dark bg
     const c = canvasRef.current;
-    if (c) {
-      const ctx = c.getContext("2d");
-      if (ctx) {
-        ctx.fillStyle = "#0a0704";
-        ctx.fillRect(0, 0, c.width, c.height);
-      }
+    const ctx = c?.getContext("2d");
+    if (c && ctx) {
+      ctx.fillStyle = "#0a0704";
+      ctx.fillRect(0, 0, c.width, c.height);
     }
-    return () => cancelAnimationFrame(pending);
-  }, [loadBoards]);
-
-  function persist(list: Board[]) {
-    localStorage.setItem("agni-boards", JSON.stringify(list));
-    setBoards(list);
-  }
+  }, [accountId]);
 
   function pos(e: React.PointerEvent<HTMLCanvasElement>) {
     const c = canvasRef.current!;
@@ -115,7 +99,7 @@ export function WhiteboardView() {
       dataUrl,
       savedAt: Date.now(),
     };
-    persist([board, ...boards]);
+    collection<Board>("whiteboards").set(board.id, board, { sync: false });
     setName("");
     // +XP via progress log (Whiteboard Wiz badge trigger) — signed-in users
     // only, so guests can still draw and save boards locally.
@@ -137,8 +121,10 @@ export function WhiteboardView() {
   function loadBoard(b: Board) {
     const c = canvasRef.current!;
     const ctx = c.getContext("2d")!;
+    const scope = accountId;
     const img = new Image();
     img.onload = () => {
+      if (scope !== useAgniStore.getState().user?.id) return;
       ctx.fillStyle = "#0a0704";
       ctx.fillRect(0, 0, c.width, c.height);
       ctx.drawImage(img, 0, 0, c.width, c.height);
@@ -148,7 +134,7 @@ export function WhiteboardView() {
   }
 
   function deleteBoard(id: string) {
-    persist(boards.filter((b) => b.id !== id));
+    collection<Board>("whiteboards").remove(id, { sync: false });
   }
 
   function downloadPng() {

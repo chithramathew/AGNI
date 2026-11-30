@@ -23,6 +23,7 @@ const SyncOpSchema = z.object({
 });
 
 const SyncBodySchema = z.object({
+  accountId: z.string().min(1).max(128).optional(),
   deviceId: z.string().min(1).max(128),
   ops: z.array(SyncOpSchema).max(500),
   learner: z.object({
@@ -138,6 +139,9 @@ export async function POST(request: NextRequest) {
     const parsed = SyncBodySchema.safeParse(await request.json());
     if (!parsed.success) {
       return NextResponse.json({ error: "Invalid sync payload" }, { status: 400 });
+    }
+    if (parsed.data.accountId && parsed.data.accountId !== uid) {
+      return NextResponse.json({ error: "Sync session does not match the active account." }, { status: 403 });
     }
     const rawBody = parsed.data as SyncPayload;
     const body: SyncPayload = {
@@ -452,7 +456,7 @@ export async function POST(request: NextRequest) {
       });
     }
       return learner.id;
-    });
+    }, { isolationLevel: "Serializable" });
 
     const res: SyncResponse = {
       ok: true,

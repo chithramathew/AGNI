@@ -15,6 +15,7 @@ export type AIMode = "local" | "hybrid" | "cloud-first" | "cloud";
 /** Signed-in account (Firebase Auth mirror — see /api/auth). */
 export interface AgniUser {
   id: string;
+  firebaseUid?: string | null;
   email: string;
   name: string;
   streak: number;

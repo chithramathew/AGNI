@@ -264,6 +264,26 @@ async function boot(): Promise<void> {
     idbPut("_meta", "migratedFromLS", imported);
   }
 
+  if (activeUidScope === "anon" && backend === "indexeddb" && !getMeta("legacyWhiteboardsImported", false)) {
+    try {
+      const legacyBoards = ls.getItem("agni-boards");
+      if (legacyBoards) {
+        const boards: unknown = JSON.parse(legacyBoards);
+        if (Array.isArray(boards)) {
+          for (const board of boards) {
+            if (typeof board?.id === "string" && !memGetCol("whiteboards").has(board.id)) {
+              memGetCol("whiteboards").set(board.id, board);
+              idbPut("whiteboards", board.id, board);
+            }
+          }
+          setMeta("legacyWhiteboardsImported", true);
+        }
+      }
+    } catch {
+      // Keep invalid legacy data available for manual recovery.
+    }
+  }
+
   // 4. cross-tab channel (Firestore-style multi-tab snapshots)
   if (typeof BroadcastChannel !== "undefined") {
     try {
@@ -325,7 +345,7 @@ export function uuid(): string {
 // IndexedDB immediately (UI never blocks on network), then the op is enqueued
 // in the `_outbox` collection for the SyncEngine to flush.
 
-const INTERNAL_COLS = ["_outbox", "_content", "_meta", "_tombstones"];
+const INTERNAL_COLS = ["_outbox", "_content", "_meta", "_tombstones", "whiteboards"];
 
 export function collection<T extends { id: string }>(col: string) {
   return {

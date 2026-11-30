@@ -2,11 +2,13 @@ package com.example.data.ai
 
 import android.util.Log
 import com.google.firebase.Firebase
+import com.google.firebase.ai.InferenceMode
+import com.google.firebase.ai.InferenceSource
+import com.google.firebase.ai.OnDeviceConfig
+import com.google.firebase.ai.OnDeviceModelOption
 import com.google.firebase.ai.ai
 import com.google.firebase.ai.type.GenerativeBackend
-import com.google.firebase.ai.type.InferenceMode
-import com.google.firebase.ai.type.OnDeviceConfig
-import com.google.firebase.ai.type.OnDeviceModelOption
+import com.google.firebase.ai.type.PublicPreviewAPI
 import com.google.firebase.ai.type.content
 import com.google.firebase.ai.type.generationConfig
 import kotlinx.coroutines.withTimeout
@@ -29,6 +31,7 @@ data class HybridAssistResult(
  * via PREFER_ON_DEVICE with automatic cloud fallback, while multi-turn chat
  * remains on the cloud model in StudyPartnerService.
  */
+@OptIn(PublicPreviewAPI::class)
 object HybridInferenceRouter {
 
     private fun resolveMode(modeKey: String): InferenceMode = when (modeKey.uppercase()) {
@@ -75,7 +78,11 @@ object HybridInferenceRouter {
             if (text.isBlank()) {
                 throw IllegalStateException("Hybrid model returned an empty response.")
             }
-            val sourceName = runCatching { response.inferenceSource.name }.getOrDefault("UNKNOWN")
+            val sourceName = when (response.inferenceSource) {
+                InferenceSource.ON_DEVICE -> "ON_DEVICE"
+                InferenceSource.IN_CLOUD -> "IN_CLOUD"
+                else -> "UNKNOWN"
+            }
             Log.d(TAG, "Hybrid single-turn served by $sourceName (mode=${flags.hybridMode})")
             HybridAssistResult(
                 text = text,
