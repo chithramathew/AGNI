@@ -4,6 +4,8 @@ The Android edition of **AGNI — Open Source Learning Intelligence**: Kotlin +
 Jetpack Compose, with the same offline-first architecture as the web app and
 the same Firebase AI Logic backbone.
 
+The hybrid build requires Android 8.0 (API 26) or later, the minimum for the Firebase on-device SDK. On-device inference additionally requires a device supported by ML Kit GenAI.
+
 ## Architecture (mirrors the web app)
 
 | Layer | Implementation |
