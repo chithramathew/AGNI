@@ -18,6 +18,9 @@
 
 import {
   GoogleAuthProvider,
+  RecaptchaVerifier,
+  sendEmailVerification,
+  signInWithPhoneNumber,
   createUserWithEmailAndPassword,
   onAuthStateChanged,
   signInWithEmailAndPassword,
@@ -28,6 +31,8 @@ import {
 } from "firebase/auth";
 import { firebaseConfigured, getFirebaseAuth } from "@/lib/firebase-app";
 import type { AgniUser } from "@/lib/store";
+
+export class EmailVerificationRequired extends Error {}
 
 export type AuthMode = "firebase" | "mirror";
 
@@ -91,8 +96,12 @@ export async function agniSignUp(opts: { name: string; email: string; password?:
     try {
       const cred = await createUserWithEmailAndPassword(auth, opts.email, opts.password);
       if (opts.name) await updateProfile(cred.user, { displayName: opts.name });
-      const idToken = await cred.user.getIdToken();
-      return await bindAgniSession(idToken, opts.name);
+      try {
+        await sendEmailVerification(cred.user);
+      } finally {
+        await signOut(auth);
+      }
+      throw new EmailVerificationRequired("Verification email sent. Open the link, then sign in.");
     } catch (err) {
       const code = (err as { code?: string })?.code;
       if (code && code.startsWith("auth/")) throw new Error(friendly(code));
@@ -108,6 +117,14 @@ export async function agniSignIn(opts: { email: string; password?: string; name?
   if (auth && opts.password) {
     try {
       const cred = await signInWithEmailAndPassword(auth, opts.email, opts.password);
+      if (!cred.user.emailVerified) {
+        try {
+          await sendEmailVerification(cred.user);
+        } finally {
+          await signOut(auth);
+        }
+        throw new EmailVerificationRequired("Verification email sent. Open the link, then sign in.");
+      }
       const idToken = await cred.user.getIdToken();
       return await bindAgniSession(idToken);
     } catch (err) {
@@ -132,6 +149,30 @@ export async function agniSignInWithGoogle(): Promise<AgniUser> {
     const code = (err as { code?: string })?.code;
     if (code && code.startsWith("auth/")) throw new Error(friendly(code));
     throw err;
+  }
+}
+
+/** Start an SMS challenge using Firebase's browser app verification. */
+export async function agniSendPhoneCode(number: string, container: HTMLElement) {
+  const auth = getFirebaseAuth();
+  if (!auth) throw new Error("Firebase Authentication is unavailable.");
+  if (!/^\+[1-9]\d{6,14}$/.test(number)) {
+    throw new Error("Enter a phone number with its country code, such as +919876543210.");
+  }
+  const verifier = new RecaptchaVerifier(auth, container, { size: "invisible" });
+  try {
+    const confirmation = await signInWithPhoneNumber(auth, number, verifier);
+    return async (code: string) => {
+      const { user } = await confirmation.confirm(code);
+      try {
+        return await bindAgniSession(await user.getIdToken());
+      } catch (error) {
+        await signOut(auth);
+        throw error;
+      }
+    };
+  } finally {
+    verifier.clear();
   }
 }
 
