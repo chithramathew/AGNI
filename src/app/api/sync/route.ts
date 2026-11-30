@@ -1,52 +1,41 @@
-import { NextResponse } from "next/server";
-import { z } from "zod";
-import { db } from "@/lib/db";
-import { uidFromCookies } from "@/lib/session";
-
-const Event = z.object({
-  id: z.string().min(1).max(120), entity: z.literal("note"), entityId: z.string().min(1).max(120),
-  operation: z.enum(["upsert", "delete"]), payload: z.record(z.string(), z.unknown()).optional(),
-  createdAt: z.number().int().positive(), attempts: z.number().int().min(0).optional(),
-  status: z.enum(["pending", "syncing", "failed"]).optional(),
-});
-const Body = z.object({ accountId: z.string().min(1).max(120), events: z.array(Event).min(1).max(50) });
-
-/** Apply local-first mutations with per-user idempotency and ownership checks. */
-export async function POST(req: Request) {
-  const userId = await uidFromCookies();
-  if (!userId) return NextResponse.json({ error: "unauthenticated" }, { status: 401 });
-  const parsed = Body.safeParse(await req.json().catch(() => null));
-  if (!parsed.success) return NextResponse.json({ error: "invalid sync batch" }, { status: 400 });
-  if (parsed.data.accountId !== userId) return NextResponse.json({ error: "account changed" }, { status: 409 });
-  const accepted: string[] = [];
-  for (const event of parsed.data.events) {
+import { NextResponse } from 'next/server';
+import { getFirestore, FieldValue } from 'firebase-admin/firestore';
+import { createHash } from 'node:crypto';
+import { adminApp, verifyBearerIdToken, verifyAppCheck } from '@/lib/server/firebase-admin';
+import { parseBatch } from '@/lib/server/sync-contract';
+export const dynamic = 'force-dynamic';
+export async function POST(req:Request) {
+  const user = await verifyBearerIdToken(req);
+  if (!user?.emailVerified) return NextResponse.json({error:'Verified Firebase identity required'},{status:401});
+  if (process.env.AGNI_REQUIRE_APP_CHECK === 'true' && !await verifyAppCheck(req)) return NextResponse.json({error:'App Check required'},{status:403});
+  let body; let ops;
+  try {
+    const raw = await req.text();
+    if (Buffer.byteLength(raw) > 1000000) return NextResponse.json({error:'Batch too large'},{status:413});
+    body = JSON.parse(raw);
+    ops = parseBatch(body);
+  } catch { return NextResponse.json({error:'Invalid sync batch'},{status:400}); }
+  if (body.accountId !== user.uid) return NextResponse.json({error:'Account changed'},{status:409});
+  const root = getFirestore(adminApp()).collection('users').doc(user.uid);
+  const accepted:string[] = [];
+  for (const op of ops) {
+    const ref = root.collection('sync_'+op.col).doc(op.docId);
+    const receipt = root.collection('mutationReceipts').doc(op.id);
+    const digest = createHash('sha256').update(JSON.stringify([op.col,op.docId,op.op,op.payload,op.queuedAt])).digest('hex');
     try {
-      await db.$transaction(async (tx) => {
-        const prior = await tx.syncEvent.findUnique({ where: { userId_eventId: { userId, eventId: event.id } } });
-        if (prior) return;
-        if (event.operation === "delete") {
-          await tx.note.deleteMany({ where: { id: event.entityId, userId } });
-        } else {
-          const p = event.payload ?? {};
-          const title = typeof p.title === "string" ? p.title.slice(0, 200) : "Untitled note";
-          const content = typeof p.content === "string" ? p.content.slice(0, 50000) : "";
-          const subject = typeof p.subject === "string" ? p.subject.slice(0, 60) : "General";
-          const summary = typeof p.summary === "string" ? p.summary.slice(0, 50000) : null;
-          const pinned = typeof p.pinned === "boolean" ? p.pinned : false;
-          const existing = await tx.note.findUnique({ where: { id: event.entityId } });
-          if (existing && existing.userId !== userId) throw new Error("resource ownership conflict");
-          if (existing) await tx.note.update({ where: { id: event.entityId }, data: { title, content, summary, subject, pinned, charCount: content.length } });
-          else await tx.note.create({ data: { id: event.entityId, userId, title, content, summary, subject, pinned, charCount: content.length } });
+      await root.firestore.runTransaction(async tx => {
+        const prior = await tx.get(receipt);
+        if (prior.exists) {
+          if (prior.get('digest') !== digest) throw new Error('Mutation ID reused');
+          return;
         }
-        await tx.syncEvent.create({ data: { userId, eventId: event.id, entity: event.entity } });
+        // Server commit order wins. Progress and quiz results are unverified personal records, never XP or grades.
+        if (op.op === 'delete') tx.set(ref,{deleted:true,updatedAt:FieldValue.serverTimestamp()});
+        else tx.set(ref,{data:op.payload,deleted:false,updatedAt:FieldValue.serverTimestamp()});
+        tx.create(receipt,{digest,createdAt:FieldValue.serverTimestamp()});
       });
-      accepted.push(event.id);
-    } catch {
-      // A concurrent retry may have committed the unique idempotency record.
-      const committed = await db.syncEvent.findUnique({ where: { userId_eventId: { userId, eventId: event.id } } }).catch(() => null);
-      if (committed) accepted.push(event.id);
-      else { console.warn("AGNI sync event deferred", event.id); break; }
-    }
+      accepted.push(op.id);
+    } catch { break; }
   }
-  return NextResponse.json({ accepted, rejected: parsed.data.events.length - accepted.length });
+  return NextResponse.json({ok:accepted.length === ops.length,accepted,applied:accepted.length,serverTime:Date.now()});
 }

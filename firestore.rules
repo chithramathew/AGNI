@@ -1,0 +1,11 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // The verified server endpoint is the only writer. Admin SDK bypasses rules.
+    match /users/{uid}/{collectionId}/{docId} {
+      allow read: if request.auth != null && request.auth.uid == uid && request.auth.token.email_verified == true && collectionId in ['sync_notes','sync_progress','sync_attempts','sync_learner','sync_explorations','sync_lesson-plans','sync_ai-quizzes','sync_decks','sync_cards'];
+      allow write: if false;
+    }
+    match /{document=**} { allow read, write: if false; }
+  }
+}
