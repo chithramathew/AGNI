@@ -120,7 +120,11 @@ export async function pullLearnerDocsFromFirestore(
         if (pending.has(d.id)) continue;
         const data = d.data();
         const updatedAt = data.updatedAt instanceof Timestamp ? data.updatedAt.toMillis() : data.updatedAt;
-        collection(col)._put({ ...data, updatedAt, id: d.id });
+        collection<{ id: string; updatedAt?: number }>(col)._put({
+          ...data,
+          id: d.id,
+          updatedAt: typeof updatedAt === "number" ? updatedAt : undefined,
+        });
         n++;
       }
       if (n) result[col] = n;
