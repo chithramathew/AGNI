@@ -14,3 +14,5 @@ coverage/
 *.sqlite-journal
 public/agni-master.zip
 skills/
+
+next-env.d.ts
