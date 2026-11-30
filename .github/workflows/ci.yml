@@ -1,0 +1,74 @@
+name: AGNI Release Gate
+
+on:
+  push:
+    branches: [main, "release/**"]
+  pull_request:
+    branches: [main]
+
+jobs:
+  checksums:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify SHA-256 manifest
+        run: sha256sum -c SHA256SUMS.txt
+
+  web-sqlite:
+    needs: checksums
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install
+      - run: bun run db:generate
+      - run: bun run typecheck
+      - run: bun run lint
+      - run: bun run build
+
+  web-postgres:
+    needs: checksums
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install
+      - run: bun run db:generate:postgres
+      - run: bun run typecheck
+      - run: bun run build:apphosting
+
+  firestore-rules:
+    needs: checksums
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: npm install --no-save @firebase/rules-unit-testing firebase-tools
+      - run: npx firebase emulators:exec --only firestore "node tests/firestore-rules.test.mjs"
+
+  android-verify:
+    needs: checksums
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "9.0"
+      - name: Run Android unit tests and build debug APK
+        working-directory: android
+        run: gradle testDebugUnitTest assembleDebug --no-daemon
+
+  apple-verify:
+    needs: checksums
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Resolve and build SwiftPM package
+        working-directory: ios
+        run: swift build
