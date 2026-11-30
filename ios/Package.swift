@@ -9,8 +9,7 @@ let package = Package(
         .macOS("27.0")
     ],
     products: [
-        .executable(name: "AgniIOSApp", targets: ["AgniIOS"]),
-        .library(name: "AgniIOSKit", targets: ["AgniIOS"])
+        .executable(name: "AgniIOSApp", targets: ["AgniIOS"])
     ],
     dependencies: [
         .package(url: "https://github.com/firebase/firebase-ios-sdk.git", from: "12.19.0")
