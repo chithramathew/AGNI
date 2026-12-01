@@ -19,9 +19,7 @@ public struct TutorView: View {
                             Button(mode.title) { model.tutorMode = mode }
                                 .font(.caption2)
                                 .padding(.horizontal, 10).padding(.vertical, 6)
-                                .background(model.tutorMode == mode
-                                            ? AgniTheme.ember.opacity(0.18)
-                                            : Color(.secondarySystemBackground),
+                                .background(modeBackground(mode),
                                             in: Capsule())
                         }
                     }
@@ -101,6 +99,10 @@ public struct TutorView: View {
         }
         .navigationTitle("Tutor")
         .navigationBarTitleDisplayMode(.inline)
+    }
+
+    private func modeBackground(_ mode: AiMode) -> Color {
+        model.tutorMode == mode ? AgniTheme.ember.opacity(0.18) : Color(.secondarySystemBackground)
     }
 }
 

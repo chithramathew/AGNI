@@ -63,7 +63,7 @@ public final class AppModel: ObservableObject {
             sync: sync,
             courses: courses,
             flags: { FirebaseBootstrap.shared.flags },
-            online: { [weak self] in self?.isOnline ?? false }
+            online: { [network] in network.isOnline }
         )
 
         network.start { [weak self] online in
@@ -83,7 +83,7 @@ public final class AppModel: ObservableObject {
     }
 
     private func loadCurriculum() {
-        guard let url = Bundle.module.url(forResource: "curriculum", withExtension: "json"),
+        guard let url = Bundle.main.url(forResource: "curriculum", withExtension: "json"),
               let data = try? Data(contentsOf: url),
               let bundle = try? JSONDecoder().decode(CurriculumBundle.self, from: data) else {
             courses = []
@@ -93,7 +93,7 @@ public final class AppModel: ObservableObject {
     }
 
     public func refresh() async {
-        progress = await decode(ProgressDoc.self, from: .progress)
+        progress = Dictionary(uniqueKeysWithValues: await decode(ProgressDoc.self, from: .progress).map { ($0.lessonId, $0) })
         notes = await decode(NoteDoc.self, from: .notes)
         cards = await decode(CardDoc.self, from: .cards)
         tutorMessages = await decode(TutorMessageDoc.self, from: .tutorMessages)

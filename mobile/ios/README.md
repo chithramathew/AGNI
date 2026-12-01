@@ -35,7 +35,7 @@ The vector files live in `Tests/AgniCoreTests/Vectors/` and are copied from
 | --- | --- |
 | `AgniCore` | Models, FSRS-6 scheduler, marking, XP, outbox policy, conflict resolution, redaction, routing, consent. Foundation only — no UIKit, no Firebase. |
 | `AgniKit` | Firebase (Auth, App Check, Remote Config, Functions), the file-backed offline store, consent receipts, hybrid AI (Foundation Models + cloud). |
-| `AgniUI` | SwiftUI screens, theme, view model. |
+| iOS app target | SwiftUI screens, theme, view model. The app sources are compiled by XcodeGen for iOS; the Swift package stays cross-platform for core and Firebase service checks. |
 
 ## On-device AI
 

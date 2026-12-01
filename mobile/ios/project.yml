@@ -27,14 +27,16 @@ targets:
     platform: iOS
     sources:
       - path: Sources/AgniUI
+        excludes: [Resources/**]
+    resources:
+      - path: Sources/AgniUI/Resources/curriculum.json
+        buildPhase: resources
       - path: Resources/PrivacyInfo.xcprivacy
         buildPhase: resources
       - path: Resources/GoogleService-Info.plist
         buildPhase: resources
         optional: true
     dependencies:
-      - package: Agni
-        product: AgniUI
       - package: Agni
         product: AgniKit
       - package: Agni

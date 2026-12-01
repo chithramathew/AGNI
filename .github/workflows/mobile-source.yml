@@ -58,6 +58,12 @@ jobs:
       - name: Test shared Swift package
         working-directory: mobile/ios
         run: swift test
+      - name: Build iOS Simulator app
+        working-directory: mobile/ios
+        run: |
+          brew install xcodegen
+          ../scripts/generate-ios-project.sh
+          xcodebuild -project Agni.xcodeproj -scheme Agni -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
 
   pwa-offline:
     runs-on: ubuntu-latest

@@ -3,7 +3,7 @@ import PackageDescription
 
 // AGNI iOS. `AgniCore` is platform-agnostic (Foundation only) so the algorithm
 // tests run on any Swift toolchain; `AgniKit` holds the Apple-specific services
-// and `AgniUI` the SwiftUI screens. The shippable app target is generated from
+// and the iOS app contains SwiftUI screens. The shippable app target is generated from
 // project.yml by XcodeGen (scripts/generate-ios-project.sh).
 let package = Package(
     name: "Agni",
@@ -11,7 +11,6 @@ let package = Package(
     products: [
         .library(name: "AgniCore", targets: ["AgniCore"]),
         .library(name: "AgniKit", targets: ["AgniKit"]),
-        .library(name: "AgniUI", targets: ["AgniUI"]),
     ],
     dependencies: [
         .package(url: "https://github.com/firebase/firebase-ios-sdk.git", from: "11.6.0"),
@@ -29,11 +28,6 @@ let package = Package(
                 .product(name: "FirebaseRemoteConfig", package: "firebase-ios-sdk"),
                 .product(name: "FirebaseStorage", package: "firebase-ios-sdk"),
             ]
-        ),
-        .target(
-            name: "AgniUI",
-            dependencies: ["AgniCore", "AgniKit"],
-            resources: [.copy("Resources/curriculum.json")]
         ),
         .testTarget(
             name: "AgniCoreTests",

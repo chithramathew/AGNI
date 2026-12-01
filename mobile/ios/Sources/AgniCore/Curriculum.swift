@@ -49,4 +49,12 @@ public struct Quiz: Codable, Identifiable, Sendable {
     public let description: String
     public let durationMin: Int
     public let questions: [QuizQuestion]
+
+    public init(id: String, title: String, description: String, durationMin: Int, questions: [QuizQuestion]) {
+        self.id = id
+        self.title = title
+        self.description = description
+        self.durationMin = durationMin
+        self.questions = questions
+    }
 }

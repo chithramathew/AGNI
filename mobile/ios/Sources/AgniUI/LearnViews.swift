@@ -168,25 +168,29 @@ public struct MarkdownText: View {
 
     public var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            ForEach(Array(markdown.components(separatedBy: "\n").enumerated()), id: \.offset) { _, raw in
-                let line = raw.trimmingCharacters(in: .whitespaces)
-                if line.hasPrefix("### ") {
-                    Text(line.dropFirst(4)).font(.headline)
-                } else if line.hasPrefix("## ") {
-                    Text(line.dropFirst(3)).font(.title3.weight(.semibold))
-                } else if line.hasPrefix("# ") {
-                    Text(line.dropFirst(2)).font(.title2.weight(.bold))
-                } else if line.hasPrefix("- ") || line.hasPrefix("* ") {
-                    HStack(alignment: .top, spacing: 8) {
-                        Text("•").foregroundStyle(AgniTheme.ember)
-                        Text(clean(line.dropFirst(2)))
-                    }
-                } else if line.isEmpty {
-                    EmptyView()
-                } else {
-                    Text(clean(line)).font(.body)
-                }
+            ForEach(Array(markdown.split(separator: "\n", omittingEmptySubsequences: false).enumerated()), id: \.offset) { entry in
+                markdownLine(String(entry.element).trimmingCharacters(in: .whitespaces))
             }
+        }
+    }
+
+    @ViewBuilder
+    private func markdownLine(_ line: String) -> some View {
+        if line.hasPrefix("### ") {
+            Text(String(line.dropFirst(4))).font(.headline)
+        } else if line.hasPrefix("## ") {
+            Text(String(line.dropFirst(3))).font(.title3.weight(.semibold))
+        } else if line.hasPrefix("# ") {
+            Text(String(line.dropFirst(2))).font(.title2.weight(.bold))
+        } else if line.hasPrefix("- ") || line.hasPrefix("* ") {
+            HStack(alignment: .top, spacing: 8) {
+                Text("•").foregroundStyle(AgniTheme.ember)
+                Text(clean(line.dropFirst(2)))
+            }
+        } else if line.isEmpty {
+            EmptyView()
+        } else {
+            Text(clean(line)).font(.body)
         }
     }
 
