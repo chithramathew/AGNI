@@ -10,8 +10,8 @@ import com.google.firebase.ai.InferenceSource
 import com.google.firebase.ai.OnDeviceConfig
 import com.google.firebase.ai.OnDeviceModelOption
 import com.google.firebase.ai.OnDeviceModelStatus
-import com.google.firebase.ai.PublicPreviewAPI
 import com.google.firebase.ai.type.GenerativeBackend
+import com.google.firebase.ai.type.PublicPreviewAPI
 import dev.agni.app.data.repo.AgniRepository
 import dev.agni.core.AiMode
 import dev.agni.core.ConsentState
@@ -267,6 +267,7 @@ internal object OnDeviceInference {
         val actualModel = when (source) {
             InferenceSource.ON_DEVICE -> model.onDeviceExtension?.getModelName() ?: "Firebase AI Logic / $category"
             InferenceSource.IN_CLOUD -> response.modelVersion ?: CLOUD_MODEL
+            else -> "Firebase AI Logic hybrid"
         }
         return Result(response.text.orEmpty(), source, actualModel)
     }

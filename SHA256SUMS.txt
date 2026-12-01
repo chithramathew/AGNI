@@ -125,7 +125,7 @@ d53b97f86b7ccabe09fb27884cb754d5c87150fbea307f9079a8ed5d1b6cd48a  mobile/android
 d9e5f913dc1f639e47aea174c6ce0004c055e8c2bbdb5dda709a28eafd37f3c8  mobile/android/app/src/main/assets/curriculum.json
 f0b557b798240a66d7bb4acca8ae6f4c8e7354386d6a415e26ebfe48bcf3ce70  mobile/android/app/src/main/java/dev/agni/app/AgniApplication.kt
 758466c956f13fbec2851b97ad1650fd8c8b25dc0c0eb15fb94b1e4244e37432  mobile/android/app/src/main/java/dev/agni/app/MainActivity.kt
-1c07d7c3b7b372f8dc0bc6d6868d367d3ed706461bbb1235fd917ab21967cf05  mobile/android/app/src/main/java/dev/agni/app/ai/HybridAiEngine.kt
+b72a9feea2abeb2db17ca305ddb27c09ba2943ec0c80bec6dd25fed5e6cc43ae  mobile/android/app/src/main/java/dev/agni/app/ai/HybridAiEngine.kt
 e23b7c744219fe6f6a7cc78e9064fc9536cd52254d30d7da2f546c8edc3a3151  mobile/android/app/src/main/java/dev/agni/app/data/local/Db.kt
 eaf81997d517bb5e4933fbf7d5c5281d61e90a751f713036d3d76bcbf1ed1cbc  mobile/android/app/src/main/java/dev/agni/app/data/remote/FirebaseServices.kt
 70f0872ea917414e1af9a97fd019b200b53c1981a0a5ab742b42bf03acea90ba  mobile/android/app/src/main/java/dev/agni/app/data/repo/AgniRepository.kt
@@ -184,7 +184,7 @@ e75632f27cb49e64cc5457cde82787318b9dcf20d514b0df03581419b6b647a5  mobile/contrac
 dc92e6b688860ca2e2e0f26469ef49ccbea452ac7f694b14359920ff15980ab3  mobile/docs/ALGORITHMS.md
 868ce90e930a9c19147962518c809b72ce4ea03871b4e7e672395b4c4a7931b4  mobile/docs/CONTRACT_FIELDS.md
 f4d3df3985146b8b1da810d59b6b1a1cd89c8a249029814ebebdc8a8b2efd006  mobile/docs/FEATURE_PARITY.md
-f377915c9a6773ee52eb14ea75f760dc3656988b23b82419e99c3f4de03bdbdf  mobile/docs/FINAL_READINESS_AUDIT.md
+67dc93bd5ba1d09caa881e5081a98fb66b3c88a0881070335a668a44fd6b44ff  mobile/docs/FINAL_READINESS_AUDIT.md
 f049949d242279cbf2842da17c95ee5490f74cd51f396a005cc80b94dc5fc9d9  mobile/docs/FIREBASE_MATRIX.md
 3adb9a8a099fca3f5669efdcbd9baed6d47a8d1ca81d34482b0dce41ae45e5f4  mobile/docs/MODERATION.md
 05ecb83834aa60f1921b74ae8fe26bf6fe6e2a0d573918c28d2b5520e09772be  mobile/docs/SYNC_PROTOCOL.md
