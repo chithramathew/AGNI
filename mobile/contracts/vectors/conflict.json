@@ -1,0 +1,91 @@
+{
+ "cases": [
+  {
+   "name": "local_newer",
+   "local": {
+    "updatedAt": "2026-12-01T10:00:00.000Z",
+    "deviceId": "devA"
+   },
+   "remote": {
+    "updatedAt": "2026-12-01T09:00:00.000Z",
+    "deviceId": "devB"
+   },
+   "tombstone": null,
+   "expected": "local_wins"
+  },
+  {
+   "name": "remote_newer",
+   "local": {
+    "updatedAt": "2026-12-01T09:00:00.000Z",
+    "deviceId": "devA"
+   },
+   "remote": {
+    "updatedAt": "2026-12-01T10:00:00.000Z",
+    "deviceId": "devB"
+   },
+   "tombstone": null,
+   "expected": "remote_wins"
+  },
+  {
+   "name": "tie_higher_device",
+   "local": {
+    "updatedAt": "2026-12-01T10:00:00.000Z",
+    "deviceId": "devB"
+   },
+   "remote": {
+    "updatedAt": "2026-12-01T10:00:00.000Z",
+    "deviceId": "devA"
+   },
+   "tombstone": null,
+   "expected": "local_wins"
+  },
+  {
+   "name": "tie_lower_device",
+   "local": {
+    "updatedAt": "2026-12-01T10:00:00.000Z",
+    "deviceId": "devA"
+   },
+   "remote": {
+    "updatedAt": "2026-12-01T10:00:00.000Z",
+    "deviceId": "devB"
+   },
+   "tombstone": null,
+   "expected": "remote_wins"
+  },
+  {
+   "name": "tombstone_wins",
+   "local": {
+    "updatedAt": "2026-12-01T11:00:00.000Z",
+    "deviceId": "devA"
+   },
+   "remote": {
+    "updatedAt": "2026-12-01T10:00:00.000Z",
+    "deviceId": "devB"
+   },
+   "tombstone": {
+    "deletedAt": "2026-12-01T10:30:00.000Z"
+   },
+   "expected": "tombstoned"
+  },
+  {
+   "name": "stale_tombstone",
+   "local": {
+    "updatedAt": "2026-12-01T11:00:00.000Z",
+    "deviceId": "devA"
+   },
+   "remote": {
+    "updatedAt": "2026-12-01T12:00:00.000Z",
+    "deviceId": "devB"
+   },
+   "tombstone": {
+    "deletedAt": "2026-12-01T10:30:00.000Z"
+   },
+   "expected": "remote_wins"
+  }
+ ],
+ "decisions": [
+  "local_wins",
+  "remote_wins",
+  "tombstoned"
+ ]
+}

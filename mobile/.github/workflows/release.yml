@@ -1,0 +1,120 @@
+name: release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version (e.g. 1.0.0)"
+        required: true
+        default: "1.0.0"
+
+permissions:
+  contents: write
+
+jobs:
+  gate:
+    name: full verification gate
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - uses: actions/setup-node@v4
+        with: { node-version: "22" }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "17" }
+      - run: python3 tools/verify_contracts.py
+      - run: python3 tools/static_checks.py
+      - run: node --test web/tests/*.test.mjs
+      - run: npm --prefix functions ci && npm --prefix functions run typecheck && npm --prefix functions test
+
+  android:
+    name: android release bundle
+    needs: gate
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "17" }
+      - uses: android-actions/setup-android@v3
+      - name: restore signing material
+        env:
+          KEYSTORE: ${{ secrets.AGNI_ANDROID_KEYSTORE_BASE64 }}
+          GOOGLE_SERVICES: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          echo "$KEYSTORE" | base64 -d > "$RUNNER_TEMP/agni.jks"
+          printf '%s' "$GOOGLE_SERVICES" > android/app/google-services.json
+      - name: bundle
+        working-directory: android
+        env:
+          AGNI_KEYSTORE_PASSWORD: ${{ secrets.AGNI_KEYSTORE_PASSWORD }}
+          AGNI_KEY_PASSWORD: ${{ secrets.AGNI_KEY_PASSWORD }}
+          AGNI_KEY_ALIAS: ${{ secrets.AGNI_KEY_ALIAS }}
+        run: |
+          ./gradlew --no-daemon :app:bundleRelease :app:assembleRelease \
+            -Pagni.buildEnv=prod \
+            -Pagni.android.inject.signing=true
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-release
+          path: |
+            android/app/build/outputs/bundle/release/*.aab
+            android/app/build/outputs/apk/release/*.apk
+          retention-days: 30
+
+  ios:
+    name: ios archive
+    needs: gate
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - run: brew install xcodegen
+      - name: restore signing and Firebase config
+        env:
+          CERT: ${{ secrets.AGNI_IOS_CERT_BASE64 }}
+          PROFILE: ${{ secrets.AGNI_IOS_PROFILE_BASE64 }}
+          PLIST: ${{ secrets.GOOGLE_SERVICE_INFO_PLIST }}
+        run: |
+          echo "$CERT" | base64 -d > "$RUNNER_TEMP/cert.p12"
+          echo "$PROFILE" | base64 -d > "$RUNNER_TEMP/profile.mobileprovision"
+          printf '%s' "$PLIST" > ios/Resources/GoogleService-Info.plist
+      - run: ./scripts/generate-ios-project.sh
+      - name: archive
+        working-directory: ios
+        env:
+          AGNI_DEVELOPMENT_TEAM: ${{ secrets.AGNI_DEVELOPMENT_TEAM }}
+        run: |
+          xcodebuild -project Agni.xcodeproj -scheme Agni -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -archivePath build/Agni.xcarchive archive
+      - name: export ipa
+        working-directory: ios
+        run: |
+          xcodebuild -exportArchive -archivePath build/Agni.xcarchive \
+            -exportOptionsPlist ExportOptions.plist \
+            -exportPath build/ipa
+      - uses: actions/upload-artifact@v4
+        with: { name: ios-release, path: ios/build/ipa/*.ipa, retention-days: 30 }
+
+  source:
+    name: reproducible source archive
+    needs: gate
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: ./scripts/package-source.sh dist/agni-mobile-source.zip
+      - name: verify determinism (build twice, compare)
+        run: |
+          ./scripts/package-source.sh dist/second.zip
+          cmp dist/agni-mobile-source.zip dist/second.zip
+      - uses: actions/upload-artifact@v4
+        with: { name: source-archive, path: dist/*, retention-days: 30 }
+      - name: attach to release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/agni-mobile-source.zip
+            dist/agni-mobile-source.zip.sha256

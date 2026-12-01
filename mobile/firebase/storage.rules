@@ -1,0 +1,34 @@
+rules_version = '2';
+
+// Storage holds learner-owned artefacts only: exported certificates and the
+// avatar they chose. Everything is scoped to the uid path, size-capped and
+// type-restricted; nothing is public.
+service firebase.storage {
+  match /b/{bucket}/o {
+    function isOwner(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+
+    match /users/{uid}/avatars/{fileName} {
+      allow read: if isOwner(uid);
+      allow create, update: if isOwner(uid)
+        && request.resource.size <= 5 * 1024 * 1024
+        && request.resource.contentType in [
+          'image/jpeg', 'image/png', 'image/gif', 'image/webp', 'image/heic', 'image/heif'
+        ];
+      allow delete: if isOwner(uid);
+    }
+
+    match /users/{uid}/certificates/{fileName} {
+      allow read: if isOwner(uid);
+      allow create, update: if isOwner(uid)
+        && request.resource.size <= 5 * 1024 * 1024
+        && request.resource.contentType == 'application/pdf';
+      allow delete: if isOwner(uid);
+    }
+
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

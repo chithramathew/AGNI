@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "next dev -p 3000 2>&1 | tee dev.log",
     "build": "node -e \"const {execSync}=require('child_process');const pg=(process.env.DATABASE_URL||'').startsWith('postgres')||process.env.FIREBASE_APP_HOSTING;execSync(pg?'prisma generate --schema=prisma/postgres/schema.prisma':'prisma generate',{stdio:'inherit'});\" && next build && cp -r .next/static .next/standalone/.next/ && cp -r public .next/standalone/",
-    "start": "NODE_ENV=production node .next/standalone/server.js",
+    "start": "node scripts/start-standalone.mjs",
     "lint": "eslint .",
     "db:push": "prisma db push",
     "db:deploy": "prisma migrate deploy",

@@ -15,12 +15,17 @@ import {
   Zap,
   ShieldCheck,
   Gauge,
+  BookOpen,
+  CheckCircle2,
+  RotateCcw,
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { useAgniStore } from "@/lib/store";
-import { AgniLogo, ModelBadge } from "./ModelBadge";
+import { useCollection } from "@/lib/offline/hooks";
+import type { AttemptDoc, CardDoc, ContentBundle, ProgressDoc } from "@/lib/types";
+import { AgniLogo } from "./ModelBadge";
 import { goSection } from "@/lib/nav";
 import type { View } from "./AgniApp";
 
@@ -35,15 +40,22 @@ interface UsageSummary {
   byFeature: Record<string, { onDevice: number; cloud: number }>;
 }
 
-export function DashboardView(_props?: {
-  bundle?: unknown;
-  progress?: unknown[];
-  attempts?: unknown[];
-  navigate?: (v: View) => void;
+export function DashboardView({
+  bundle,
+  progress,
+  navigate,
+}: {
+  bundle: ContentBundle;
+  progress: ProgressDoc[];
+  attempts?: AttemptDoc[];
+  navigate: (v: View) => void;
 }) {
   const user = useAgniStore((s) => s.user);
+  const lastLessonId = useAgniStore((s) => s.lastLessonId);
+  const firebaseReady = useAgniStore((s) => s.firebaseReady);
   const caps = useAgniStore((s) => s.onDeviceCaps);
   const rc = useAgniStore((s) => s.remoteConfig);
+  const cards = useCollection<CardDoc>("cards");
   const [usage, setUsage] = React.useState<UsageSummary | null>(null);
   const [sessionsToday, setSessionsToday] = React.useState(0);
 
@@ -74,6 +86,18 @@ export function DashboardView(_props?: {
     100,
     Math.round((sessionsToday / Math.max(1, rc.dailyGoalSessions)) * 100)
   );
+  const dueCards = cards.filter((card) => card.dueAt <= Date.now()).length;
+  const allLessons = bundle.courses.flatMap((course) =>
+    course.chapters.flatMap((chapter) => chapter.lessons),
+  );
+  const completedLessons = new Set(
+    progress.filter((item) => item.completed).map((item) => item.lessonId),
+  );
+  const lastLesson = allLessons.find((lesson) => lesson.id === lastLessonId);
+  const nextLesson =
+    (lastLesson && !completedLessons.has(lastLesson.id) ? lastLesson : null) ??
+    allLessons.find((lesson) => !completedLessons.has(lesson.id)) ??
+    null;
 
   return (
     <div className="space-y-6">
@@ -85,15 +109,26 @@ export function DashboardView(_props?: {
               <div className="space-y-3">
                 <div className="inline-flex items-center gap-2 rounded-full border border-primary/30 bg-primary/10 px-3 py-1 text-xs font-medium text-primary">
                   <Sparkles className="h-3.5 w-3.5" />
-                  Firebase AI Logic · Hybrid Inference
+                  {firebaseReady
+                    ? "Firebase AI Logic · configured"
+                    : caps.available
+                      ? "Local AI available · Firebase setup required"
+                      : "Demo fallback · Firebase setup required"}
                 </div>
                 <h1 className="text-2xl font-extrabold tracking-tight sm:text-3xl">
                   Welcome back, {user?.name?.split(" ")[0] ?? "learner"}.
                 </h1>
                 <p className="max-w-xl text-sm text-muted-foreground">
-                  AGNI runs your prompts on-device with Gemini Nano when it can, and falls
-                  back to the cloud when it must. Everything you do here is private, fast,
-                  and free.
+                  {firebaseReady
+                    ? "AGNI can use the configured Firebase AI Logic path, subject to your project settings and this browser’s model support."
+                    : caps.available
+                      ? "Firebase AI Logic is not configured here. AGNI can use this browser’s on-device model or the clearly labeled demo fallback."
+                      : "Firebase AI Logic and a ready on-device model were not detected here. AI requests use the clearly labeled demo fallback."}
+                </p>
+                <p className="max-w-xl text-xs text-muted-foreground">
+                  On-device availability is checked on this browser. Firebase AI Logic does not
+                  expose a verified serving location for every response, so some route labels are
+                  estimates.
                 </p>
                 <div className="flex flex-wrap gap-2">
                   <Button
@@ -138,13 +173,57 @@ export function DashboardView(_props?: {
           icon={<Cpu className="h-5 w-5 text-primary" />}
           label="On-device model"
           value={caps.available ? "Ready" : "Cloud only"}
-          hint={
-            caps.available
-              ? "Gemini Nano on this device"
-              : "Nano not installed — prompts go to cloud"
-          }
+          hint={caps.available ? "Browser reports a local model ready" : "No local model detected"}
         />
       </div>
+
+      {/* Personal next steps, derived from the offline learning cache. */}
+      <Card className="border-border/60">
+        <CardHeader className="flex flex-row items-center justify-between gap-3 space-y-0">
+          <div>
+            <CardTitle className="text-base">Today&apos;s learning plan</CardTitle>
+            <p className="mt-1 text-xs text-muted-foreground">
+              Pick up from saved lessons and cards. Your session count refreshes when online.
+            </p>
+          </div>
+          <span className="shrink-0 rounded-full border border-border/60 bg-muted/50 px-2.5 py-1 text-xs font-semibold tabular-nums">
+            {sessionsToday}/{rc.dailyGoalSessions} sessions
+          </span>
+        </CardHeader>
+        <CardContent className="grid gap-3 sm:grid-cols-2">
+          {dueCards > 0 && (
+            <PlanAction
+              icon={<RotateCcw className="h-4 w-4" />}
+              label={`Review ${dueCards} due ${dueCards === 1 ? "card" : "cards"}`}
+              detail="A short spaced-repetition review"
+              action="Review cards"
+              onClick={() => goSection("cards")}
+            />
+          )}
+          {nextLesson ? (
+            <PlanAction
+              icon={<BookOpen className="h-4 w-4" />}
+              label={lastLesson?.id === nextLesson.id ? "Continue your lesson" : "Next lesson"}
+              detail={nextLesson.title}
+              action="Open lesson"
+              onClick={() => navigate({ t: "lesson", lessonId: nextLesson.id })}
+            />
+          ) : (
+            <PlanAction
+              icon={<CheckCircle2 className="h-4 w-4" />}
+              label="You’ve completed the current library"
+              detail="Explore another subject to keep learning"
+              action="Browse library"
+              onClick={() => goSection("library")}
+            />
+          )}
+          {dueCards === 0 && (
+            <p className="flex items-center rounded-lg border border-dashed border-border/70 px-3 py-3 text-xs text-muted-foreground">
+              No flashcards are due right now. New review reminders appear here when they&apos;re due.
+            </p>
+          )}
+        </CardContent>
+      </Card>
 
       {/* Hybrid breakdown + quick actions */}
       <div className="grid gap-4 lg:grid-cols-3">
@@ -152,7 +231,7 @@ export function DashboardView(_props?: {
           <CardHeader className="flex flex-row items-center justify-between space-y-0">
             <CardTitle className="text-base">Hybrid inference breakdown</CardTitle>
             {usage && usage.total > 0 && (
-              <ModelBadge source={onDevicePct >= 50 ? "on-device" : "cloud"} />
+              <span className="text-xs text-muted-foreground">{usage.total} recorded runs</span>
             )}
           </CardHeader>
           <CardContent className="space-y-4">
@@ -272,24 +351,57 @@ export function DashboardView(_props?: {
             <Step
               n={1}
               icon={<ShieldCheck className="h-5 w-5" />}
-              title="App Check"
-              body="Every AI request is guarded by Firebase App Check. A debug token is accepted for this submission."
+              title="Project security setup"
+              body={firebaseReady
+                ? "App Check protection depends on the provider and enforcement configured for your Firebase project."
+                : "Firebase project and App Check setup are required before Firebase protections can be verified."}
             />
             <Step
               n={2}
               icon={<Cpu className="h-5 w-5" />}
-              title="On-device first"
-              body="AGNI probes Chrome's built-in Gemini Nano. Short prompts run locally — private, fast, offline-capable."
+              title="Check this device"
+              body={caps.available
+                ? "This browser reports an on-device model is ready. Actual routing still depends on the selected mode and request."
+                : "No ready on-device model was found in this browser. Use the configured cloud path or demo fallback."}
             />
             <Step
               n={3}
               icon={<Cloud className="h-5 w-5" />}
-              title="Cloud fallback"
-              body="When Nano is missing or the prompt is too large, AGNI transparently falls back to the cloud model."
+              title="See the route"
+              body="AGNI labels demo fallback responses. Firebase AI Logic may not reveal the verified serving location for each response."
             />
           </div>
         </CardContent>
       </Card>
+    </div>
+  );
+}
+
+function PlanAction({
+  icon,
+  label,
+  detail,
+  action,
+  onClick,
+}: {
+  icon: React.ReactNode;
+  label: string;
+  detail: string;
+  action: string;
+  onClick: () => void;
+}) {
+  return (
+    <div className="flex min-w-0 items-center gap-3 rounded-lg border border-border/60 bg-card/50 p-3">
+      <span className="grid size-9 shrink-0 place-items-center rounded-md bg-primary/10 text-primary">
+        {icon}
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block truncate text-sm font-semibold">{label}</span>
+        <span className="block truncate text-xs text-muted-foreground">{detail}</span>
+      </span>
+      <Button variant="outline" size="sm" className="shrink-0" onClick={onClick}>
+        {action}
+      </Button>
     </div>
   );
 }
