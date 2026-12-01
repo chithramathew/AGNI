@@ -1,0 +1,45 @@
+{
+  "conditions": [
+    {
+      "name": "internal_testers",
+      "expression": "app.versionCode >= 1 && device.os == 'android'",
+      "tagColor": "INDIGO"
+    }
+  ],
+  "parameters": {
+    "ai_enabled": {
+      "defaultValue": { "value": "true" },
+      "description": "Master switch for the AI tutor. Turning it off leaves the offline library answers working."
+    },
+    "ai_hybrid_enabled": {
+      "defaultValue": { "value": "true" },
+      "description": "Enables Android Firebase AI Logic on-device-first single-turn tutoring. Cloud fallback still requires explicit cloud_ai consent."
+    },
+    "ai_local_model_category": {
+      "defaultValue": { "value": "PREVIEW_FAST" },
+      "description": "Firebase AI Logic on-device model category. PREVIEW_FAST selects the latest eligible fast preview, such as Gemini Nano 4 Fast, on enrolled supported devices."
+    },
+    "ai_local_max_chars": {
+      "defaultValue": { "value": "2000" },
+      "description": "Largest prompt routed to the on-device model; longer prompts fall through to the cloud."
+    },
+    "ai_cloud_daily_budget": {
+      "defaultValue": { "value": "40" },
+      "description": "Cloud AI calls per learner per UTC day for callable requests, enforced server-side in consumeAiQuota. The Android Firebase AI Logic hybrid fallback also uses this value as a per-session client cap."
+    },
+    "policy_version": {
+      "defaultValue": { "value": "2026-12-01" },
+      "description": "Privacy policy version the consent receipts record."
+    },
+    "min_supported_version": {
+      "defaultValue": { "value": "1" },
+      "description": "Oldest app version allowed to sync."
+    }
+  },
+  "version": {
+    "versionNumber": "1",
+    "updateTime": "2026-12-01T00:00:00Z",
+    "updateUser": { "email": "release@agni.dev" },
+    "description": "Initial AGNI release configuration"
+  }
+}

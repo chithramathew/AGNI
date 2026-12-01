@@ -1,0 +1,62 @@
+{
+ "rules": [
+  "[EMAIL]",
+  "[SECRET]",
+  "[CARD]",
+  "[AADHAAR]",
+  "[PAN]",
+  "[PHONE]",
+  "[IP]",
+  "[URL]"
+ ],
+ "cases": [
+  {
+   "name": "sample_0",
+   "input": "Contact me at priya.sharma@example.com or 9876543210.",
+   "keepUrls": false,
+   "expected": "Contact me at [EMAIL] or [PHONE]."
+  },
+  {
+   "name": "sample_1",
+   "input": "Card 4111 1111 1111 1111 exp 12/28, Aadhaar 1234 5678 9012, PAN ABCDE1234F.",
+   "keepUrls": false,
+   "expected": "Card [CARD] exp 12/28, Aadhaar [AADHAAR], PAN [PAN]."
+  },
+  {
+   "name": "sample_2",
+   "input": "Server 10.0.4.19 and key sk-live-abcdef123456 plus AIzaSyD-EXAMPLE1234567890",
+   "keepUrls": false,
+   "expected": "Server [IP] and key [SECRET] plus [SECRET]"
+  },
+  {
+   "name": "sample_3",
+   "input": "Reach +91 98765 43210, mirror at https://agni.dev/lessons/42?token=abc",
+   "keepUrls": false,
+   "expected": "Reach +91 [PHONE], mirror at [URL]"
+  },
+  {
+   "name": "sample_4",
+   "input": "Student id 2026CS1043 scored 88 in Physics — nothing sensitive here.",
+   "keepUrls": false,
+   "expected": "Student id 2026CS1043 scored 88 in Physics — nothing sensitive here."
+  },
+  {
+   "name": "sample_5",
+   "input": "JWT eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.payload.sig and ghp_abcdefghij1234567890",
+   "keepUrls": false,
+   "expected": "JWT [SECRET] and [SECRET]"
+  },
+  {
+   "name": "keep_urls",
+   "input": "see https://agni.dev/x for 9876543210",
+   "keepUrls": true,
+   "expected": "see https://agni.dev/x for [PHONE]"
+  },
+  {
+   "name": "idempotent",
+   "input": "Contact me at [EMAIL] or [PHONE].",
+   "keepUrls": false,
+   "expected": "Contact me at [EMAIL] or [PHONE]."
+  }
+ ]
+}

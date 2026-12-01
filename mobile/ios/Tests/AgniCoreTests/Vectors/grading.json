@@ -1,0 +1,350 @@
+{
+ "questions": [
+  {
+   "id": "q1",
+   "correctIndex": 1,
+   "marks": 3,
+   "negativeMarks": 1
+  },
+  {
+   "id": "q2",
+   "correctIndex": 0,
+   "marks": 3,
+   "negativeMarks": 1
+  },
+  {
+   "id": "q3",
+   "correctIndex": 2,
+   "marks": 3,
+   "negativeMarks": 1
+  },
+  {
+   "id": "q4",
+   "correctIndex": 3,
+   "marks": 3,
+   "negativeMarks": 1
+  },
+  {
+   "id": "q5",
+   "correctIndex": 1,
+   "marks": 3,
+   "negativeMarks": 1
+  }
+ ],
+ "cases": [
+  {
+   "name": "all_correct",
+   "selected": [
+    1,
+    0,
+    2,
+    3,
+    1
+   ],
+   "expected": {
+    "score": 15,
+    "totalMarks": 15,
+    "correctCount": 5,
+    "wrongCount": 0,
+    "skippedCount": 0,
+    "passed": true,
+    "answers": [
+     {
+      "questionId": "q1",
+      "selected": 1,
+      "correct": true
+     },
+     {
+      "questionId": "q2",
+      "selected": 0,
+      "correct": true
+     },
+     {
+      "questionId": "q3",
+      "selected": 2,
+      "correct": true
+     },
+     {
+      "questionId": "q4",
+      "selected": 3,
+      "correct": true
+     },
+     {
+      "questionId": "q5",
+      "selected": 1,
+      "correct": true
+     }
+    ]
+   }
+  },
+  {
+   "name": "all_wrong",
+   "selected": [
+    0,
+    1,
+    0,
+    0,
+    0
+   ],
+   "expected": {
+    "score": -5,
+    "totalMarks": 15,
+    "correctCount": 0,
+    "wrongCount": 5,
+    "skippedCount": 0,
+    "passed": false,
+    "answers": [
+     {
+      "questionId": "q1",
+      "selected": 0,
+      "correct": false
+     },
+     {
+      "questionId": "q2",
+      "selected": 1,
+      "correct": false
+     },
+     {
+      "questionId": "q3",
+      "selected": 0,
+      "correct": false
+     },
+     {
+      "questionId": "q4",
+      "selected": 0,
+      "correct": false
+     },
+     {
+      "questionId": "q5",
+      "selected": 0,
+      "correct": false
+     }
+    ]
+   }
+  },
+  {
+   "name": "three_correct_pass",
+   "selected": [
+    1,
+    0,
+    2,
+    0,
+    0
+   ],
+   "expected": {
+    "score": 7,
+    "totalMarks": 15,
+    "correctCount": 3,
+    "wrongCount": 2,
+    "skippedCount": 0,
+    "passed": true,
+    "answers": [
+     {
+      "questionId": "q1",
+      "selected": 1,
+      "correct": true
+     },
+     {
+      "questionId": "q2",
+      "selected": 0,
+      "correct": true
+     },
+     {
+      "questionId": "q3",
+      "selected": 2,
+      "correct": true
+     },
+     {
+      "questionId": "q4",
+      "selected": 0,
+      "correct": false
+     },
+     {
+      "questionId": "q5",
+      "selected": 0,
+      "correct": false
+     }
+    ]
+   }
+  },
+  {
+   "name": "two_correct_fail",
+   "selected": [
+    1,
+    0,
+    0,
+    0,
+    0
+   ],
+   "expected": {
+    "score": 3,
+    "totalMarks": 15,
+    "correctCount": 2,
+    "wrongCount": 3,
+    "skippedCount": 0,
+    "passed": false,
+    "answers": [
+     {
+      "questionId": "q1",
+      "selected": 1,
+      "correct": true
+     },
+     {
+      "questionId": "q2",
+      "selected": 0,
+      "correct": true
+     },
+     {
+      "questionId": "q3",
+      "selected": 0,
+      "correct": false
+     },
+     {
+      "questionId": "q4",
+      "selected": 0,
+      "correct": false
+     },
+     {
+      "questionId": "q5",
+      "selected": 0,
+      "correct": false
+     }
+    ]
+   }
+  },
+  {
+   "name": "skipped_mix",
+   "selected": [
+    1,
+    null,
+    2,
+    null,
+    0
+   ],
+   "expected": {
+    "score": 5,
+    "totalMarks": 15,
+    "correctCount": 2,
+    "wrongCount": 1,
+    "skippedCount": 2,
+    "passed": false,
+    "answers": [
+     {
+      "questionId": "q1",
+      "selected": 1,
+      "correct": true
+     },
+     {
+      "questionId": "q2",
+      "selected": null,
+      "correct": false
+     },
+     {
+      "questionId": "q3",
+      "selected": 2,
+      "correct": true
+     },
+     {
+      "questionId": "q4",
+      "selected": null,
+      "correct": false
+     },
+     {
+      "questionId": "q5",
+      "selected": 0,
+      "correct": false
+     }
+    ]
+   }
+  },
+  {
+   "name": "all_skipped",
+   "selected": [
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "expected": {
+    "score": 0,
+    "totalMarks": 15,
+    "correctCount": 0,
+    "wrongCount": 0,
+    "skippedCount": 5,
+    "passed": false,
+    "answers": [
+     {
+      "questionId": "q1",
+      "selected": null,
+      "correct": false
+     },
+     {
+      "questionId": "q2",
+      "selected": null,
+      "correct": false
+     },
+     {
+      "questionId": "q3",
+      "selected": null,
+      "correct": false
+     },
+     {
+      "questionId": "q4",
+      "selected": null,
+      "correct": false
+     },
+     {
+      "questionId": "q5",
+      "selected": null,
+      "correct": false
+     }
+    ]
+   }
+  },
+  {
+   "name": "out_of_range",
+   "selected": [
+    1,
+    0,
+    2,
+    3
+   ],
+   "expected": {
+    "score": 12,
+    "totalMarks": 15,
+    "correctCount": 4,
+    "wrongCount": 0,
+    "skippedCount": 1,
+    "passed": true,
+    "answers": [
+     {
+      "questionId": "q1",
+      "selected": 1,
+      "correct": true
+     },
+     {
+      "questionId": "q2",
+      "selected": 0,
+      "correct": true
+     },
+     {
+      "questionId": "q3",
+      "selected": 2,
+      "correct": true
+     },
+     {
+      "questionId": "q4",
+      "selected": 3,
+      "correct": true
+     },
+     {
+      "questionId": "q5",
+      "selected": null,
+      "correct": false
+     }
+    ]
+   }
+  }
+ ]
+}

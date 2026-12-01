@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">AGNI</string>
+    <string name="tagline">Open source learning intelligence</string>
+    <string name="offline_banner">Offline — everything you open still works</string>
+    <string name="consent_title">Your data, your call</string>
+    <string name="consent_core">On-device learning (required)</string>
+    <string name="consent_cloud_ai">Cloud AI (sends your question to Google)</string>
+    <string name="consent_analytics">Usage analytics</string>
+    <string name="consent_crash">Crash reports</string>
+    <string name="consent_personalisation">Personalised practice</string>
+    <string name="privacy_center">Privacy centre</string>
+    <string name="delete_account">Delete my account and data</string>
+</resources>

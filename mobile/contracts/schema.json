@@ -1,0 +1,844 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://agni.dev/contracts/schema.json",
+  "title": "AGNI synced entities",
+  "description": "Every document that can enter the outbox. schemaVersion is bumped only with a migration in functions/src/migrations.",
+  "schemaVersion": 1,
+  "$defs": {
+    "timestamp": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^[A-Za-z0-9_.:-]+$"
+    },
+    "learnerProfile": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "displayName",
+        "goalMinutes",
+        "createdAt",
+        "updatedAt"
+      ],
+      "properties": {
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "goalMinutes": {
+          "type": "integer",
+          "minimum": 5,
+          "maximum": 240
+        },
+        "level": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "xp": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "streak": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "lastActiveDate": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "timeZone": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "createdAt": {
+          "$ref": "#/$defs/timestamp"
+        },
+        "updatedAt": {
+          "$ref": "#/$defs/timestamp"
+        }
+      }
+    },
+    "progress": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "lessonId",
+        "completed",
+        "progressPct",
+        "updatedAt",
+        "deviceId"
+      ],
+      "properties": {
+        "lessonId": {
+          "$ref": "#/$defs/id"
+        },
+        "courseId": {
+          "$ref": "#/$defs/id"
+        },
+        "completed": {
+          "type": "boolean"
+        },
+        "progressPct": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "updatedAt": {
+          "$ref": "#/$defs/timestamp"
+        },
+        "deviceId": {
+          "$ref": "#/$defs/id"
+        }
+      }
+    },
+    "attempt": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "quizId",
+        "title",
+        "score",
+        "totalMarks",
+        "correctCount",
+        "wrongCount",
+        "skippedCount",
+        "answers",
+        "passed",
+        "createdAt",
+        "updatedAt"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "quizId": {
+          "$ref": "#/$defs/id"
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "score": {
+          "type": "integer",
+          "minimum": -1000
+        },
+        "totalMarks": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "correctCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "wrongCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "skippedCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "passed": {
+          "type": "boolean"
+        },
+        "answers": {
+          "type": "array",
+          "maxItems": 200,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "questionId",
+              "selected"
+            ],
+            "properties": {
+              "questionId": {
+                "$ref": "#/$defs/id"
+              },
+              "selected": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": -1,
+                "maximum": 9
+              },
+              "correct": {
+                "type": "boolean"
+              }
+            }
+          }
+        },
+        "durationSec": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "createdAt": {
+          "$ref": "#/$defs/timestamp"
+        },
+        "updatedAt": {
+          "$ref": "#/$defs/timestamp"
+        }
+      }
+    },
+    "note": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "title",
+        "content",
+        "updatedAt"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "content": {
+          "type": "string",
+          "maxLength": 100000
+        },
+        "summary": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 4000
+        },
+        "subject": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "tags": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "type": "string",
+            "maxLength": 30
+          }
+        },
+        "pinned": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "$ref": "#/$defs/timestamp"
+        },
+        "updatedAt": {
+          "$ref": "#/$defs/timestamp"
+        }
+      }
+    },
+    "card": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "deckId",
+        "front",
+        "back",
+        "srs",
+        "dueAt",
+        "updatedAt"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "deckId": {
+          "$ref": "#/$defs/id"
+        },
+        "front": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "back": {
+          "type": "string",
+          "maxLength": 4000
+        },
+        "srs": {
+          "$ref": "#/$defs/srsState"
+        },
+        "dueAt": {
+          "$ref": "#/$defs/timestamp"
+        },
+        "createdAt": {
+          "$ref": "#/$defs/timestamp"
+        },
+        "updatedAt": {
+          "$ref": "#/$defs/timestamp"
+        }
+      }
+    },
+    "srsState": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "stability",
+        "difficulty",
+        "reps",
+        "lapses",
+        "state",
+        "scheduledDays"
+      ],
+      "properties": {
+        "stability": {
+          "type": "number",
+          "minimum": 0
+        },
+        "difficulty": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 10
+        },
+        "reps": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "lapses": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "state": {
+          "type": "integer",
+          "enum": [
+            0,
+            1,
+            2,
+            3
+          ]
+        },
+        "scheduledDays": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "lastReview": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time"
+        }
+      }
+    },
+    "deck": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "title",
+        "updatedAt"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "subject": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "source": {
+          "type": "string",
+          "enum": [
+            "manual",
+            "ai",
+            "lesson",
+            "seed"
+          ]
+        },
+        "sourceRef": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 128
+        },
+        "cardCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "createdAt": {
+          "$ref": "#/$defs/timestamp"
+        },
+        "updatedAt": {
+          "$ref": "#/$defs/timestamp"
+        }
+      }
+    },
+    "tutorMessage": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "sessionId",
+        "role",
+        "content",
+        "route",
+        "model",
+        "verified",
+        "reason",
+        "createdAt",
+        "updatedAt"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "sessionId": {
+          "$ref": "#/$defs/id"
+        },
+        "role": {
+          "type": "string",
+          "enum": [
+            "user",
+            "assistant"
+          ]
+        },
+        "content": {
+          "type": "string",
+          "maxLength": 20000
+        },
+        "route": {
+          "type": "string",
+          "enum": [
+            "on_device",
+            "cloud",
+            "offline_cache",
+            "blocked",
+            "none"
+          ]
+        },
+        "model": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "verified": {
+          "type": "boolean"
+        },
+        "reason": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "createdAt": {
+          "$ref": "#/$defs/timestamp"
+        },
+        "updatedAt": {
+          "$ref": "#/$defs/timestamp"
+        }
+      }
+    },
+    "routeReceipt": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "route",
+        "model",
+        "verified",
+        "reason"
+      ],
+      "properties": {
+        "route": {
+          "type": "string",
+          "enum": [
+            "on_device",
+            "cloud",
+            "offline_cache",
+            "blocked"
+          ]
+        },
+        "model": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "verified": {
+          "type": "boolean"
+        },
+        "reason": {
+          "type": "string",
+          "enum": [
+            "local_model_ready",
+            "local_model_unavailable",
+            "cloud_consent_granted",
+            "cloud_consent_denied",
+            "offline_network",
+            "budget_exhausted",
+            "cached_answer",
+            "user_forced_local",
+            "user_forced_cloud",
+            "policy_blocked",
+            "serving_location_estimated"
+          ]
+        },
+        "latencyMs": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "inputChars": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "outputChars": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "learningSession": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "type",
+        "title",
+        "xpEarned",
+        "createdAt",
+        "updatedAt"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "lesson",
+            "quiz",
+            "flashcards",
+            "note",
+            "tutor",
+            "doubt"
+          ]
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "detail": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "xpEarned": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 200
+        },
+        "route": {
+          "type": "string",
+          "enum": [
+            "on_device",
+            "cloud",
+            "offline_cache",
+            "none"
+          ]
+        },
+        "createdAt": {
+          "$ref": "#/$defs/timestamp"
+        },
+        "updatedAt": {
+          "$ref": "#/$defs/timestamp"
+        }
+      }
+    },
+    "consentRecord": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "policyVersion",
+        "purposes",
+        "action",
+        "createdAt"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "policyVersion": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "policyHash": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "purposes": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "core_local",
+            "cloud_ai",
+            "analytics",
+            "crash",
+            "personalisation"
+          ],
+          "properties": {
+            "core_local": {
+              "type": "boolean"
+            },
+            "cloud_ai": {
+              "type": "boolean"
+            },
+            "analytics": {
+              "type": "boolean"
+            },
+            "crash": {
+              "type": "boolean"
+            },
+            "personalisation": {
+              "type": "boolean"
+            }
+          }
+        },
+        "action": {
+          "type": "string",
+          "enum": [
+            "grant",
+            "update",
+            "withdraw"
+          ]
+        },
+        "appVersion": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "createdAt": {
+          "$ref": "#/$defs/timestamp"
+        }
+      }
+    },
+    "usageEvent": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "feature",
+        "route",
+        "createdAt"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "feature": {
+          "type": "string",
+          "enum": [
+            "tutor",
+            "summarize",
+            "quiz_gen",
+            "flashcard_gen",
+            "notes"
+          ]
+        },
+        "route": {
+          "type": "string",
+          "enum": [
+            "on_device",
+            "cloud",
+            "offline_cache",
+            "blocked"
+          ]
+        },
+        "model": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "inputChars": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "outputChars": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "latencyMs": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "success": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "$ref": "#/$defs/timestamp"
+        },
+        "updatedAt": {
+          "$ref": "#/$defs/timestamp"
+        }
+      }
+    },
+    "doubt": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "title",
+        "body",
+        "authorId",
+        "createdAt",
+        "updatedAt"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 160
+        },
+        "body": {
+          "type": "string",
+          "maxLength": 4000
+        },
+        "subject": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "authorId": {
+          "$ref": "#/$defs/id"
+        },
+        "authorName": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "upvotes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "answerCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "acceptedAnswerId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "createdAt": {
+          "$ref": "#/$defs/timestamp"
+        },
+        "updatedAt": {
+          "$ref": "#/$defs/timestamp"
+        }
+      }
+    },
+    "outboxOp": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "opId",
+        "collection",
+        "docId",
+        "kind",
+        "payload",
+        "createdAt",
+        "deviceId",
+        "tries",
+        "nextAttemptAt"
+      ],
+      "properties": {
+        "opId": {
+          "$ref": "#/$defs/id"
+        },
+        "collection": {
+          "type": "string",
+          "enum": [
+            "progress",
+            "attempts",
+            "notes",
+            "decks",
+            "cards",
+            "tutorMessages",
+            "sessions",
+            "usage",
+            "consents",
+            "doubts"
+          ]
+        },
+        "docId": {
+          "$ref": "#/$defs/id"
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "set",
+            "delete"
+          ]
+        },
+        "payload": {
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "baseUpdatedAt": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time"
+        },
+        "createdAt": {
+          "$ref": "#/$defs/timestamp"
+        },
+        "deviceId": {
+          "$ref": "#/$defs/id"
+        },
+        "tries": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 8
+        },
+        "nextAttemptAt": {
+          "$ref": "#/$defs/timestamp"
+        },
+        "dead": {
+          "type": "boolean"
+        }
+      }
+    },
+    "syncResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "opId",
+        "status"
+      ],
+      "properties": {
+        "opId": {
+          "$ref": "#/$defs/id"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "applied",
+            "stale_ignored",
+            "conflict_server_won",
+            "rejected",
+            "tombstoned"
+          ]
+        },
+        "serverUpdatedAt": {
+          "$ref": "#/$defs/timestamp"
+        },
+        "detail": {
+          "type": "string",
+          "maxLength": 200
+        }
+      }
+    }
+  }
+}

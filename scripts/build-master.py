@@ -35,6 +35,7 @@ What stays out:
 
 import hashlib
 import os
+import stat
 import zipfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -44,7 +45,7 @@ TOP = "AGNI"
 # Reproducible timestamp (UTC): 2026-01-01T00:00:00Z
 FIXED_EPOCH = (2026, 1, 1, 0, 0, 0)
 
-INCLUDE_DIRS = ["src", "prisma", "public", "scripts", "android", "mini-services", "db"]
+INCLUDE_DIRS = ["src", "prisma", "public", "scripts", "android", "mobile", "mini-services", "db"]
 INCLUDE_FILES = [
     "README.md",
     "LICENSE",
@@ -80,13 +81,19 @@ EXCLUDE_DIRS = {
     ".zscripts",
     "assets_readme",
     "build",
+    ".build",
+    ".tooling",
     ".gradle",
+    "Carthage",
 }
 EXCLUDE_SUFFIXES = (".zip", ".db", ".log", ".tsbuildinfo", ".sqlite", "-journal", ".sha256")
 
 
 def should_include(path: str) -> bool:
     name = os.path.basename(path)
+    rel_parts = os.path.relpath(path, ROOT).split(os.sep)
+    if rel_parts[:3] == ["mobile", "functions", "lib"]:
+        return False
     if name in EXCLUDE_DIRS:
         return False
     if path.endswith(EXCLUDE_SUFFIXES):
@@ -155,18 +162,21 @@ Also included:
     Open it directly in any browser; no install, no server, no network.
   - android/ — native Kotlin/Compose companion app (Room offline store +
     outbox + Firebase AI Logic). See android/README.md.
+  - mobile/ — shared-contract Android, iOS, and PWA clients with their own
+    Firebase Functions backend. See mobile/README.md.
   - firestore.rules — production Firestore security rules (auth + ownership).
 
-Contents are Apache-2.0 licensed. See LICENSE and NOTICE.
+The root application is MIT-licensed (LICENSE). The mobile workspace is
+Apache-2.0 licensed (mobile/LICENSE and mobile/NOTICE).
 """
 
 
-def member_info(arcname: str, size: int) -> zipfile.ZipInfo:
+def member_info(arcname: str, size: int, source_mode: int = 0o644) -> zipfile.ZipInfo:
     """Deterministic ZipInfo: fixed clock, permissions, and encoding flags."""
     zi = zipfile.ZipInfo(arcname, date_time=FIXED_EPOCH)
     zi.compress_type = zipfile.ZIP_DEFLATED
     zi.create_system = 3  # unix
-    zi.external_attr = (0o644 << 16) | 0o200000  # rw-r--r--, regular file
+    zi.external_attr = (stat.S_IFREG | (source_mode & 0o777)) << 16
     zi.flag_bits |= 0x800  # UTF-8 file names
     zi.file_size = size
     return zi
@@ -186,7 +196,8 @@ def main() -> None:
     with zipfile.ZipFile(OUT, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
         for full, rel in entries:
             data = open(full, "rb").read()
-            z.writestr(member_info(os.path.join(TOP, rel), len(data)), data)
+            source_mode = os.stat(full).st_mode & 0o777
+            z.writestr(member_info(os.path.join(TOP, rel), len(data), source_mode), data)
         z.writestr(member_info(os.path.join(TOP, "SHA256SUMS.txt"), len(sums_text.encode())), sums_text)
 
         manifest = MANIFEST_HEADER.format(

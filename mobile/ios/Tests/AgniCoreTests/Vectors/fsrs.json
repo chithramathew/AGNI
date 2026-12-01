@@ -1,0 +1,546 @@
+{
+ "spec": "AGNI-SRS v1",
+ "weights": [
+  0.2172,
+  1.1771,
+  3.2602,
+  16.1507,
+  7.0114,
+  0.57,
+  2.0966,
+  0.0069,
+  1.5261,
+  0.112,
+  1.0178,
+  1.849,
+  0.1133,
+  0.3127,
+  2.2934,
+  0.2191,
+  3.0004,
+  0.7536,
+  0.3332,
+  0.1437,
+  0.2
+ ],
+ "constants": {
+  "DECAY": -0.5,
+  "FACTOR": 0.2345679012345679,
+  "R_TARGET": 0.9,
+  "MIN_INTERVAL_DAYS": 1,
+  "MAX_INTERVAL_DAYS": 36500,
+  "DAY_MS": 86400000
+ },
+ "cases": [
+  {
+   "name": "new_grade1",
+   "card": {
+    "stability": 0.0,
+    "difficulty": 0.0,
+    "reps": 0,
+    "lapses": 0,
+    "state": 0,
+    "scheduledDays": 0,
+    "lastReview": null
+   },
+   "grade": 1,
+   "now": 1760000000000,
+   "expected": {
+    "stability": 0.2172,
+    "difficulty": 7.0114,
+    "reps": 1,
+    "lapses": 0,
+    "state": 1,
+    "scheduledDays": 0,
+    "lastReview": 1760000000000
+   }
+  },
+  {
+   "name": "new_grade2",
+   "card": {
+    "stability": 0.0,
+    "difficulty": 0.0,
+    "reps": 0,
+    "lapses": 0,
+    "state": 0,
+    "scheduledDays": 0,
+    "lastReview": null
+   },
+   "grade": 2,
+   "now": 1760000000000,
+   "expected": {
+    "stability": 1.1771,
+    "difficulty": 6.243133,
+    "reps": 1,
+    "lapses": 0,
+    "state": 2,
+    "scheduledDays": 1,
+    "lastReview": 1760000000000
+   }
+  },
+  {
+   "name": "new_grade3",
+   "card": {
+    "stability": 0.0,
+    "difficulty": 0.0,
+    "reps": 0,
+    "lapses": 0,
+    "state": 0,
+    "scheduledDays": 0,
+    "lastReview": null
+   },
+   "grade": 3,
+   "now": 1760000000000,
+   "expected": {
+    "stability": 3.2602,
+    "difficulty": 4.884632,
+    "reps": 1,
+    "lapses": 0,
+    "state": 2,
+    "scheduledDays": 3,
+    "lastReview": 1760000000000
+   }
+  },
+  {
+   "name": "new_grade4",
+   "card": {
+    "stability": 0.0,
+    "difficulty": 0.0,
+    "reps": 0,
+    "lapses": 0,
+    "state": 0,
+    "scheduledDays": 0,
+    "lastReview": null
+   },
+   "grade": 4,
+   "now": 1760000000000,
+   "expected": {
+    "stability": 16.1507,
+    "difficulty": 2.482439,
+    "reps": 1,
+    "lapses": 0,
+    "state": 2,
+    "scheduledDays": 16,
+    "lastReview": 1760000000000
+   }
+  },
+  {
+   "name": "review_30d_grade1",
+   "card": {
+    "stability": 30.0,
+    "difficulty": 5.0,
+    "reps": 4,
+    "lapses": 0,
+    "state": 2,
+    "scheduledDays": 30,
+    "lastReview": 1757408000000
+   },
+   "grade": 1,
+   "now": 1760000000000,
+   "expected": {
+    "stability": 3.486544,
+    "difficulty": 9.146896,
+    "reps": 5,
+    "lapses": 1,
+    "state": 3,
+    "scheduledDays": 1,
+    "lastReview": 1760000000000
+   }
+  },
+  {
+   "name": "review_30d_grade2",
+   "card": {
+    "stability": 30.0,
+    "difficulty": 5.0,
+    "reps": 4,
+    "lapses": 0,
+    "state": 2,
+    "scheduledDays": 30,
+    "lastReview": 1757408000000
+   },
+   "grade": 2,
+   "now": 1760000000000,
+   "expected": {
+    "stability": 38.710137,
+    "difficulty": 7.064762,
+    "reps": 5,
+    "lapses": 0,
+    "state": 2,
+    "scheduledDays": 39,
+    "lastReview": 1760000000000
+   }
+  },
+  {
+   "name": "review_30d_grade3",
+   "card": {
+    "stability": 30.0,
+    "difficulty": 5.0,
+    "reps": 4,
+    "lapses": 0,
+    "state": 2,
+    "scheduledDays": 30,
+    "lastReview": 1757408000000
+   },
+   "grade": 3,
+   "now": 1760000000000,
+   "expected": {
+    "stability": 90.788077,
+    "difficulty": 4.982629,
+    "reps": 5,
+    "lapses": 0,
+    "state": 2,
+    "scheduledDays": 91,
+    "lastReview": 1760000000000
+   }
+  },
+  {
+   "name": "review_30d_grade4",
+   "card": {
+    "stability": 30.0,
+    "difficulty": 5.0,
+    "reps": 4,
+    "lapses": 0,
+    "state": 2,
+    "scheduledDays": 30,
+    "lastReview": 1757408000000
+   },
+   "grade": 4,
+   "now": 1760000000000,
+   "expected": {
+    "stability": 275.49873,
+    "difficulty": 2.900495,
+    "reps": 5,
+    "lapses": 0,
+    "state": 2,
+    "scheduledDays": 275,
+    "lastReview": 1760000000000
+   }
+  },
+  {
+   "name": "review_200d_grade1",
+   "card": {
+    "stability": 200.0,
+    "difficulty": 7.2,
+    "reps": 11,
+    "lapses": 2,
+    "state": 2,
+    "scheduledDays": 200,
+    "lastReview": 1743584000000
+   },
+   "grade": 1,
+   "now": 1760000000000,
+   "expected": {
+    "stability": 7.540503,
+    "difficulty": 10.0,
+    "reps": 12,
+    "lapses": 3,
+    "state": 3,
+    "scheduledDays": 1,
+    "lastReview": 1760000000000
+   }
+  },
+  {
+   "name": "review_200d_grade2",
+   "card": {
+    "stability": 200.0,
+    "difficulty": 7.2,
+    "reps": 11,
+    "lapses": 2,
+    "state": 2,
+    "scheduledDays": 200,
+    "lastReview": 1743584000000
+   },
+   "grade": 2,
+   "now": 1760000000000,
+   "expected": {
+    "stability": 219.940929,
+    "difficulty": 9.249582,
+    "reps": 12,
+    "lapses": 2,
+    "state": 2,
+    "scheduledDays": 220,
+    "lastReview": 1760000000000
+   }
+  },
+  {
+   "name": "review_200d_grade3",
+   "card": {
+    "stability": 200.0,
+    "difficulty": 7.2,
+    "reps": 11,
+    "lapses": 2,
+    "state": 2,
+    "scheduledDays": 200,
+    "lastReview": 1743584000000
+   },
+   "grade": 3,
+   "now": 1760000000000,
+   "expected": {
+    "stability": 399.273327,
+    "difficulty": 7.167449,
+    "reps": 12,
+    "lapses": 2,
+    "state": 2,
+    "scheduledDays": 399,
+    "lastReview": 1760000000000
+   }
+  },
+  {
+   "name": "review_200d_grade4",
+   "card": {
+    "stability": 200.0,
+    "difficulty": 7.2,
+    "reps": 11,
+    "lapses": 2,
+    "state": 2,
+    "scheduledDays": 200,
+    "lastReview": 1743584000000
+   },
+   "grade": 4,
+   "now": 1760000000000,
+   "expected": {
+    "stability": 1122.724402,
+    "difficulty": 5.085315,
+    "reps": 12,
+    "lapses": 2,
+    "state": 2,
+    "scheduledDays": 1123,
+    "lastReview": 1760000000000
+   }
+  },
+  {
+   "name": "learning_grade1",
+   "card": {
+    "stability": 0.2172,
+    "difficulty": 6.4,
+    "reps": 1,
+    "lapses": 0,
+    "state": 1,
+    "scheduledDays": 0,
+    "lastReview": 1759827200000
+   },
+   "grade": 1,
+   "now": 1760000000000,
+   "expected": {
+    "stability": 0.246243,
+    "difficulty": 10.0,
+    "reps": 2,
+    "lapses": 1,
+    "state": 3,
+    "scheduledDays": 1,
+    "lastReview": 1760000000000
+   }
+  },
+  {
+   "name": "learning_grade2",
+   "card": {
+    "stability": 0.2172,
+    "difficulty": 6.4,
+    "reps": 1,
+    "lapses": 0,
+    "state": 1,
+    "scheduledDays": 0,
+    "lastReview": 1759827200000
+   },
+   "grade": 2,
+   "now": 1760000000000,
+   "expected": {
+    "stability": 0.587944,
+    "difficulty": 8.455102,
+    "reps": 2,
+    "lapses": 0,
+    "state": 2,
+    "scheduledDays": 1,
+    "lastReview": 1760000000000
+   }
+  },
+  {
+   "name": "learning_grade3",
+   "card": {
+    "stability": 0.2172,
+    "difficulty": 6.4,
+    "reps": 1,
+    "lapses": 0,
+    "state": 1,
+    "scheduledDays": 0,
+    "lastReview": 1759827200000
+   },
+   "grade": 3,
+   "now": 1760000000000,
+   "expected": {
+    "stability": 3.293751,
+    "difficulty": 6.372969,
+    "reps": 2,
+    "lapses": 0,
+    "state": 2,
+    "scheduledDays": 3,
+    "lastReview": 1760000000000
+   }
+  },
+  {
+   "name": "learning_grade4",
+   "card": {
+    "stability": 0.2172,
+    "difficulty": 6.4,
+    "reps": 1,
+    "lapses": 0,
+    "state": 1,
+    "scheduledDays": 0,
+    "lastReview": 1759827200000
+   },
+   "grade": 4,
+   "now": 1760000000000,
+   "expected": {
+    "stability": 13.60192,
+    "difficulty": 4.290835,
+    "reps": 2,
+    "lapses": 0,
+    "state": 2,
+    "scheduledDays": 14,
+    "lastReview": 1760000000000
+   }
+  },
+  {
+   "name": "relearning_grade1",
+   "card": {
+    "stability": 1.9,
+    "difficulty": 8.4,
+    "reps": 6,
+    "lapses": 3,
+    "state": 3,
+    "scheduledDays": 1,
+    "lastReview": 1759913600000
+   },
+   "grade": 1,
+   "now": 1760000000000,
+   "expected": {
+    "stability": 0.640641,
+    "difficulty": 10.0,
+    "reps": 7,
+    "lapses": 4,
+    "state": 3,
+    "scheduledDays": 1,
+    "lastReview": 1760000000000
+   }
+  },
+  {
+   "name": "relearning_grade2",
+   "card": {
+    "stability": 1.9,
+    "difficulty": 8.4,
+    "reps": 6,
+    "lapses": 3,
+    "state": 3,
+    "scheduledDays": 1,
+    "lastReview": 1759913600000
+   },
+   "grade": 2,
+   "now": 1760000000000,
+   "expected": {
+    "stability": 2.005574,
+    "difficulty": 10.0,
+    "reps": 7,
+    "lapses": 3,
+    "state": 2,
+    "scheduledDays": 2,
+    "lastReview": 1760000000000
+   }
+  },
+  {
+   "name": "relearning_grade3",
+   "card": {
+    "stability": 1.9,
+    "difficulty": 8.4,
+    "reps": 6,
+    "lapses": 3,
+    "state": 3,
+    "scheduledDays": 1,
+    "lastReview": 1759913600000
+   },
+   "grade": 3,
+   "now": 1760000000000,
+   "expected": {
+    "stability": 3.172488,
+    "difficulty": 8.359169,
+    "reps": 7,
+    "lapses": 3,
+    "state": 2,
+    "scheduledDays": 3,
+    "lastReview": 1760000000000
+   }
+  },
+  {
+   "name": "relearning_grade4",
+   "card": {
+    "stability": 1.9,
+    "difficulty": 8.4,
+    "reps": 6,
+    "lapses": 3,
+    "state": 3,
+    "scheduledDays": 1,
+    "lastReview": 1759913600000
+   },
+   "grade": 4,
+   "now": 1760000000000,
+   "expected": {
+    "stability": 8.728211,
+    "difficulty": 6.277035,
+    "reps": 7,
+    "lapses": 3,
+    "state": 2,
+    "scheduledDays": 9,
+    "lastReview": 1760000000000
+   }
+  }
+ ],
+ "sequence_good_x4": [
+  {
+   "step": 0,
+   "card": {
+    "stability": 3.2602,
+    "difficulty": 4.884632,
+    "reps": 1,
+    "lapses": 0,
+    "state": 2,
+    "scheduledDays": 3,
+    "lastReview": 1760000000000
+   }
+  },
+  {
+   "step": 1,
+   "card": {
+    "stability": 11.26729,
+    "difficulty": 4.868057,
+    "reps": 2,
+    "lapses": 0,
+    "state": 2,
+    "scheduledDays": 11,
+    "lastReview": 1760259200000
+   }
+  },
+  {
+   "step": 2,
+   "card": {
+    "stability": 18.759086,
+    "difficulty": 4.851596,
+    "reps": 3,
+    "lapses": 0,
+    "state": 2,
+    "scheduledDays": 19,
+    "lastReview": 1760518400000
+   }
+  },
+  {
+   "step": 3,
+   "card": {
+    "stability": 25.939343,
+    "difficulty": 4.835249,
+    "reps": 4,
+    "lapses": 0,
+    "state": 2,
+    "scheduledDays": 26,
+    "lastReview": 1760777600000
+   }
+  }
+ ]
+}

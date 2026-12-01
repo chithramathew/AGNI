@@ -1,0 +1,327 @@
+{
+ "cases": [
+  {
+   "name": "local_only_ready",
+   "input": {
+    "mode": "LOCAL_ONLY",
+    "cloudConsent": true,
+    "coreConsent": true,
+    "onDeviceReady": true,
+    "online": true,
+    "promptChars": 400,
+    "localMaxChars": 2000,
+    "cloudBudgetRemaining": 10,
+    "forceOffline": false
+   },
+   "expected": {
+    "route": "on_device",
+    "reason": "local_model_ready",
+    "verified": true
+   }
+  },
+  {
+   "name": "local_only_missing_model",
+   "input": {
+    "mode": "LOCAL_ONLY",
+    "cloudConsent": true,
+    "coreConsent": true,
+    "onDeviceReady": false,
+    "online": true,
+    "promptChars": 400,
+    "localMaxChars": 2000,
+    "cloudBudgetRemaining": 10,
+    "forceOffline": false
+   },
+   "expected": {
+    "route": "offline_cache",
+    "reason": "local_model_unavailable",
+    "verified": true
+   }
+  },
+  {
+   "name": "local_only_no_consent_ok",
+   "input": {
+    "mode": "LOCAL_ONLY",
+    "cloudConsent": false,
+    "coreConsent": true,
+    "onDeviceReady": true,
+    "online": true,
+    "promptChars": 400,
+    "localMaxChars": 2000,
+    "cloudBudgetRemaining": 10,
+    "forceOffline": false
+   },
+   "expected": {
+    "route": "on_device",
+    "reason": "local_model_ready",
+    "verified": true
+   }
+  },
+  {
+   "name": "cloud_only_ok",
+   "input": {
+    "mode": "CLOUD_ONLY",
+    "cloudConsent": true,
+    "coreConsent": true,
+    "onDeviceReady": true,
+    "online": true,
+    "promptChars": 400,
+    "localMaxChars": 2000,
+    "cloudBudgetRemaining": 10,
+    "forceOffline": false
+   },
+   "expected": {
+    "route": "cloud",
+    "reason": "cloud_consent_granted",
+    "verified": true
+   }
+  },
+  {
+   "name": "cloud_only_no_consent",
+   "input": {
+    "mode": "CLOUD_ONLY",
+    "cloudConsent": false,
+    "coreConsent": true,
+    "onDeviceReady": true,
+    "online": true,
+    "promptChars": 400,
+    "localMaxChars": 2000,
+    "cloudBudgetRemaining": 10,
+    "forceOffline": false
+   },
+   "expected": {
+    "route": "blocked",
+    "reason": "cloud_consent_denied",
+    "verified": true
+   }
+  },
+  {
+   "name": "cloud_only_offline",
+   "input": {
+    "mode": "CLOUD_ONLY",
+    "cloudConsent": true,
+    "coreConsent": true,
+    "onDeviceReady": true,
+    "online": false,
+    "promptChars": 400,
+    "localMaxChars": 2000,
+    "cloudBudgetRemaining": 10,
+    "forceOffline": false
+   },
+   "expected": {
+    "route": "offline_cache",
+    "reason": "offline_network",
+    "verified": true
+   }
+  },
+  {
+   "name": "cloud_only_budget_out",
+   "input": {
+    "mode": "CLOUD_ONLY",
+    "cloudConsent": true,
+    "coreConsent": true,
+    "onDeviceReady": true,
+    "online": true,
+    "promptChars": 400,
+    "localMaxChars": 2000,
+    "cloudBudgetRemaining": 0,
+    "forceOffline": false
+   },
+   "expected": {
+    "route": "offline_cache",
+    "reason": "budget_exhausted",
+    "verified": true
+   }
+  },
+  {
+   "name": "prefer_local_short",
+   "input": {
+    "mode": "PREFER_LOCAL",
+    "cloudConsent": true,
+    "coreConsent": true,
+    "onDeviceReady": true,
+    "online": true,
+    "promptChars": 400,
+    "localMaxChars": 2000,
+    "cloudBudgetRemaining": 10,
+    "forceOffline": false
+   },
+   "expected": {
+    "route": "on_device",
+    "reason": "local_model_ready",
+    "verified": true
+   }
+  },
+  {
+   "name": "prefer_local_long_prompt",
+   "input": {
+    "mode": "PREFER_LOCAL",
+    "cloudConsent": true,
+    "coreConsent": true,
+    "onDeviceReady": true,
+    "online": true,
+    "promptChars": 2500,
+    "localMaxChars": 2000,
+    "cloudBudgetRemaining": 10,
+    "forceOffline": false
+   },
+   "expected": {
+    "route": "cloud",
+    "reason": "cloud_consent_granted",
+    "verified": true
+   }
+  },
+  {
+   "name": "prefer_local_long_offline",
+   "input": {
+    "mode": "PREFER_LOCAL",
+    "cloudConsent": true,
+    "coreConsent": true,
+    "onDeviceReady": true,
+    "online": false,
+    "promptChars": 2500,
+    "localMaxChars": 2000,
+    "cloudBudgetRemaining": 10,
+    "forceOffline": false
+   },
+   "expected": {
+    "route": "offline_cache",
+    "reason": "local_model_unavailable",
+    "verified": true
+   }
+  },
+  {
+   "name": "prefer_local_no_model_cloud_ok",
+   "input": {
+    "mode": "PREFER_LOCAL",
+    "cloudConsent": true,
+    "coreConsent": true,
+    "onDeviceReady": false,
+    "online": true,
+    "promptChars": 400,
+    "localMaxChars": 2000,
+    "cloudBudgetRemaining": 10,
+    "forceOffline": false
+   },
+   "expected": {
+    "route": "cloud",
+    "reason": "cloud_consent_granted",
+    "verified": true
+   }
+  },
+  {
+   "name": "prefer_local_no_model_no_consent",
+   "input": {
+    "mode": "PREFER_LOCAL",
+    "cloudConsent": false,
+    "coreConsent": true,
+    "onDeviceReady": false,
+    "online": true,
+    "promptChars": 400,
+    "localMaxChars": 2000,
+    "cloudBudgetRemaining": 10,
+    "forceOffline": false
+   },
+   "expected": {
+    "route": "offline_cache",
+    "reason": "local_model_unavailable",
+    "verified": true
+   }
+  },
+  {
+   "name": "prefer_cloud_ok",
+   "input": {
+    "mode": "PREFER_CLOUD",
+    "cloudConsent": true,
+    "coreConsent": true,
+    "onDeviceReady": true,
+    "online": true,
+    "promptChars": 400,
+    "localMaxChars": 2000,
+    "cloudBudgetRemaining": 10,
+    "forceOffline": false
+   },
+   "expected": {
+    "route": "cloud",
+    "reason": "cloud_consent_granted",
+    "verified": true
+   }
+  },
+  {
+   "name": "prefer_cloud_no_consent_local_ok",
+   "input": {
+    "mode": "PREFER_CLOUD",
+    "cloudConsent": false,
+    "coreConsent": true,
+    "onDeviceReady": true,
+    "online": true,
+    "promptChars": 400,
+    "localMaxChars": 2000,
+    "cloudBudgetRemaining": 10,
+    "forceOffline": false
+   },
+   "expected": {
+    "route": "on_device",
+    "reason": "local_model_ready",
+    "verified": true
+   }
+  },
+  {
+   "name": "prefer_cloud_no_consent_no_model",
+   "input": {
+    "mode": "PREFER_CLOUD",
+    "cloudConsent": false,
+    "coreConsent": true,
+    "onDeviceReady": false,
+    "online": true,
+    "promptChars": 400,
+    "localMaxChars": 2000,
+    "cloudBudgetRemaining": 10,
+    "forceOffline": false
+   },
+   "expected": {
+    "route": "offline_cache",
+    "reason": "local_model_unavailable",
+    "verified": true
+   }
+  },
+  {
+   "name": "prefer_cloud_force_offline",
+   "input": {
+    "mode": "PREFER_CLOUD",
+    "cloudConsent": true,
+    "coreConsent": true,
+    "onDeviceReady": true,
+    "online": true,
+    "promptChars": 400,
+    "localMaxChars": 2000,
+    "cloudBudgetRemaining": 10,
+    "forceOffline": true
+   },
+   "expected": {
+    "route": "on_device",
+    "reason": "local_model_ready",
+    "verified": true
+   }
+  },
+  {
+   "name": "core_consent_missing",
+   "input": {
+    "mode": "PREFER_CLOUD",
+    "cloudConsent": true,
+    "coreConsent": false,
+    "onDeviceReady": true,
+    "online": true,
+    "promptChars": 400,
+    "localMaxChars": 2000,
+    "cloudBudgetRemaining": 10,
+    "forceOffline": false
+   },
+   "expected": {
+    "route": "blocked",
+    "reason": "policy_blocked",
+    "verified": true
+   }
+  }
+ ]
+}
