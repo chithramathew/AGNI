@@ -23,6 +23,14 @@ AGNI (*fire* in Sanskrit) is an open-source teaching and learning platform built
 
 > **Demo status:** The recorded walkthrough shows the real AGNI application. The recording environment had no Firebase project configuration and no installed on-device model. A tutor prompt returned the app’s offline-service fallback; successful live Firebase inference, Firebase sign-in, App Check attestation, Firestore operations, and Remote Config activation were **not verified** in this demo.
 
+## Current status — Preview
+
+The root application and mobile workspace have passed prior branch CI builds; the combined release must pass fresh checks. The target Firebase project is `agni-f6867`. Live project access, App Check enforcement, all authentication providers, device inference, multi-device conflict testing and public full-stack rollout remain unverified. Do not use for sensitive production workloads yet.
+
+[![Release gate](https://github.com/chithramathew/AGNI/actions/workflows/ci.yml/badge.svg)](https://github.com/chithramathew/AGNI/actions/workflows/ci.yml) [![Mobile workspace](https://github.com/chithramathew/AGNI/actions/workflows/mobile-source.yml/badge.svg)](https://github.com/chithramathew/AGNI/actions/workflows/mobile-source.yml)
+
+[Static project preview](https://chithramathew.github.io/AGNI/) (not the full-stack service; availability not verified here). See [release checklist](docs/RELEASE_CHECKLIST.md), [security](SECURITY.md) and [contributing](CONTRIBUTING.md).
+
 ## Demo
 
 [![Watch the AGNI Firebase AI Logic integration demo](docs/assets/agni-youtube-thumbnail.jpg)](https://youtu.be/D10UsWjCdRs)
@@ -117,21 +125,21 @@ See [`package.json`](package.json) and the platform documentation for exact vers
 
 ## Run locally
 
-Requirements: Node.js 20 or newer and npm, pnpm, or Bun.
+Requirements: Node.js 24 and Bun 1.4.5 (the CI toolchain).
 
 ```bash
-npm install
+bun install --frozen-lockfile
 cp .env.example .env
-npx prisma generate
-npx prisma db push
-npm run dev
+bun run db:generate
+bun run db:push
+bun run dev
 ```
 
 Open <http://localhost:3000>. If using SQLite, check that `DATABASE_URL` in `.env` points to a writable local database path. The example environment file contains placeholders only.
 
 ## Configure Firebase
 
-1. Create a Firebase project and register the web app.
+1. Use the existing Firebase project `agni-f6867` and register or reuse the web app.
 2. Enable Firebase AI Logic and select a supported provider in the Firebase console.
 3. Set the `NEXT_PUBLIC_FIREBASE_*` values from your registered web app in local environment configuration.
 4. Configure the Authentication providers and App Check provider required by your deployment.
@@ -172,6 +180,10 @@ Contributions from developers, educators, learners, and researchers are welcome.
 2. Make a focused change and add or update relevant checks.
 3. Run the checks for the area you changed.
 4. Open a pull request with a clear description and verification notes.
+
+## Verification
+
+Run `bun run typecheck`, `bun run lint`, `bun run test`, `bun run test:coverage` and `bun run build`. Coverage currently measures the shared mobile/PWA JavaScript algorithm suite, not the entire Next.js application. CI runs separate database and native build gates. The full Next.js service requires App Hosting or a Node server; GitHub Pages serves static content only.
 
 ## License
 
