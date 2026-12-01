@@ -15,6 +15,7 @@ dist/
 *.ipa
 *.class
 *.jar
+!android/gradle/wrapper/gradle-wrapper.jar
 
 # Firebase configuration (project-specific, never committed)
 google-services.json
