@@ -1,10 +1,10 @@
 package dev.agni.app
 
 import dev.agni.app.data.seed.CurriculumSource
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertNotNull
-import kotlin.test.assertTrue
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
@@ -29,10 +29,10 @@ class CurriculumBundleTest {
         assertEquals(36, source.lessonCount)
         assertEquals(60, source.questionCount)
         source.courses.forEach { course ->
-            assertTrue(course.chapters.isNotEmpty(), "course ${course.id} has no chapters")
+            assertTrue("course ${course.id} has no chapters", course.chapters.isNotEmpty())
             course.chapters.forEach { chapter ->
-                assertEquals(3, chapter.lessons.size, "chapter ${chapter.id} lesson count")
-                assertEquals(5, chapter.quiz?.questions?.size ?: 0, "chapter ${chapter.id} question count")
+                assertEquals("chapter ${chapter.id} lesson count", 3, chapter.lessons.size)
+                assertEquals("chapter ${chapter.id} question count", 5, chapter.quiz?.questions?.size ?: 0)
             }
         }
     }
@@ -41,11 +41,11 @@ class CurriculumBundleTest {
     fun `every question is answerable offline`() {
         source.courses.flatMap { it.chapters }.mapNotNull { it.quiz }.forEach { quiz ->
             quiz.questions.forEach { question ->
-                assertEquals(4, question.options.size, "question ${question.id} option count")
-                assertTrue(question.correctIndex in 0..3, "question ${question.id} correct index")
-                assertTrue(question.explanation.isNotBlank(), "question ${question.id} explanation")
-                assertEquals(3, question.marks)
-                assertEquals(1, question.negativeMarks)
+                assertEquals("question ${question.id} option count", 4, question.options.size)
+                assertTrue("question ${question.id} correct index", question.correctIndex in 0..3)
+                assertTrue("question ${question.id} explanation", question.explanation.isNotBlank())
+                assertEquals("question ${question.id} marks", 3, question.marks)
+                assertEquals("question ${question.id} negative marks", 1, question.negativeMarks)
             }
         }
     }
@@ -54,7 +54,7 @@ class CurriculumBundleTest {
     fun `lesson lookup works for every lesson`() {
         source.courses.forEach { course ->
             course.chapters.flatMap { it.lessons }.forEach { lesson ->
-                assertNotNull(source.lesson(course.id, lesson.id), "missing ${course.id}/${lesson.id}")
+                assertNotNull("missing ${course.id}/${lesson.id}", source.lesson(course.id, lesson.id))
             }
         }
     }
