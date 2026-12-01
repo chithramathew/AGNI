@@ -25,7 +25,7 @@
     },
     "ai_cloud_daily_budget": {
       "defaultValue": { "value": "40" },
-      "description": "Cloud AI calls per learner per UTC day, enforced server-side in consumeAiQuota."
+      "description": "Cloud AI calls per learner per UTC day for callable requests, enforced server-side in consumeAiQuota. The Android Firebase AI Logic hybrid fallback also uses this value as a per-session client cap."
     },
     "policy_version": {
       "defaultValue": { "value": "2026-12-01" },

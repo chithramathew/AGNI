@@ -7,7 +7,7 @@ public final class NetworkMonitor: @unchecked Sendable {
     private let monitor = NWPathMonitor()
     private let queue = DispatchQueue(label: "dev.agni.network")
     private var onChange: ((Bool) -> Void)?
-    private(set) var isOnline = true
+    public private(set) var isOnline = true
 
     public init() {}
 

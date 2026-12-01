@@ -185,7 +185,7 @@ public struct MarkdownText: View {
         } else if line.hasPrefix("- ") || line.hasPrefix("* ") {
             HStack(alignment: .top, spacing: 8) {
                 Text("•").foregroundStyle(AgniTheme.ember)
-                Text(clean(line.dropFirst(2)))
+                Text(clean(String(line.dropFirst(2))))
             }
         } else if line.isEmpty {
             EmptyView()
