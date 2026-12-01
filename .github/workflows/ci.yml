@@ -31,25 +31,22 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "24"
-      - uses: oven-sh/setup-bun@v2
-        with:
-          bun-version: "1.4.5"
-      - run: bun install --frozen-lockfile
-      - run: bun run db:generate
+      - run: npm ci
+      - run: npm run db:generate
       - run: touch db/ci.db
-      - run: bun run db:push
-      - run: bun run typecheck
-      - run: bun run lint --max-warnings=0
+      - run: npm run db:push
+      - run: npm run typecheck
+      - run: npm run lint --max-warnings=0
       - name: Shared PWA algorithm tests and coverage
         run: |
           set -o pipefail
-          bun run test:coverage | tee coverage-report.txt
+          npm run test:coverage | tee coverage-report.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: shared-core-coverage
           path: coverage-report.txt
-      - run: bun run build
+      - run: npm run build
       - name: Package SQLite web build
         run: |
           tar -C .next/standalone -czf agni-web-sqlite.tar.gz .
@@ -81,16 +78,13 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "24"
-      - uses: oven-sh/setup-bun@v2
-        with:
-          bun-version: "1.4.5"
-      - run: bun install --frozen-lockfile
-      - run: bun run db:deploy:postgres
-      - run: bun run db:deploy:postgres
-      - run: bunx --no-install prisma migrate diff --from-schema-datasource prisma/postgres/schema.prisma --to-schema-datamodel prisma/postgres/schema.prisma --exit-code
-      - run: bun run db:generate:postgres
-      - run: bun run typecheck
-      - run: bun run build:apphosting
+      - run: npm ci
+      - run: npm run db:deploy:postgres
+      - run: npm run db:deploy:postgres
+      - run: npx --no-install prisma migrate diff --from-schema-datasource prisma/postgres/schema.prisma --to-schema-datamodel prisma/postgres/schema.prisma --exit-code
+      - run: npm run db:generate:postgres
+      - run: npm run typecheck
+      - run: npm run build:apphosting
       - name: Package PostgreSQL web build
         run: |
           tar -C .next/standalone -czf agni-web-postgres.tar.gz .

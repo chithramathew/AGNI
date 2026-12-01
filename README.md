@@ -125,14 +125,14 @@ See [`package.json`](package.json) and the platform documentation for exact vers
 
 ## Run locally
 
-Requirements: Node.js 24 and Bun 1.4.5 (the CI toolchain).
+Requirements: Node.js 24 and npm (the CI toolchain).
 
 ```bash
-bun install --frozen-lockfile
+npm ci
 cp .env.example .env
-bun run db:generate
-bun run db:push
-bun run dev
+npm run db:generate
+npm run db:push
+npm run dev
 ```
 
 Open <http://localhost:3000>. If using SQLite, check that `DATABASE_URL` in `.env` points to a writable local database path. The example environment file contains placeholders only.
@@ -183,7 +183,7 @@ Contributions from developers, educators, learners, and researchers are welcome.
 
 ## Verification
 
-Run `bun run typecheck`, `bun run lint`, `bun run test`, `bun run test:coverage` and `bun run build`. Coverage currently measures the shared mobile/PWA JavaScript algorithm suite, not the entire Next.js application. CI runs separate database and native build gates. The full Next.js service requires App Hosting or a Node server; GitHub Pages serves static content only.
+Run `npm run typecheck`, `npm run lint`, `npm run test`, `npm run test:coverage` and `npm run build`. Coverage currently measures the shared mobile/PWA JavaScript algorithm suite, not the entire Next.js application. CI runs separate database and native build gates. The full Next.js service requires App Hosting or a Node server; GitHub Pages serves static content only.
 
 ## License
 

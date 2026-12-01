@@ -15,7 +15,7 @@ Status: preview. No GitHub release has been published. A clean local audit was r
 | Android build/tests | Must pass in the `AGNI Mobile Workspace` workflow before release |
 | iOS build/tests | Must pass in the `AGNI Mobile Workspace` workflow; local XCTest is unavailable in the current toolchain |
 | Firestore/Storage rules emulator | Must pass in CI with Java 21; this workstation currently has Java 17 |
-| GitHub Actions | The dependency PRs were previously failing at the checksum step before test jobs ran. A CI fix is required, then all PR workflows must be green on their current heads. |
+| GitHub Actions | Root web jobs now use `npm ci`, matching the lockfile maintained by Dependabot; the checksum check is retained for source changes and skipped for Dependabot PRs. Fresh PR checks are pending. |
 | Firebase live services | Not proven by local build checks. Confirm real authentication, Firestore sync, AI Logic, App Check enforcement, and Remote Config separately. |
 | Hosting | Oracle full-stack endpoint and health endpoint returned HTTP 200. GitHub Pages returns HTTP 200 for a separate static offline demo; it is not the Next.js backend. |
 
