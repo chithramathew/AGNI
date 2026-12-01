@@ -1,33 +1,36 @@
 # AGNI release gate checklist
 
-Status: preview; production release not certified.
+Status: preview. No GitHub release has been published. A clean local audit was run against the current `main` snapshot on 2026-12-01.
 
 | Gate | Evidence / status |
 |---|---|
-| Prior V9 CI | [Seven jobs passed](https://github.com/chithramathew/AGNI/actions/runs/46446428503) |
-| Mobile workspace | [PR #4](https://github.com/chithramathew/AGNI/pull/4) merged after successful branch workflows |
-| Combined revision | Fresh CI required |
-| Firebase Web auth | Email/password, Google and phone code paths present; live providers not verified |
-| Mobile auth | See mobile/docs/FINAL_READINESS_AUDIT.md; parity incomplete |
-| Mirror auth | Server rejects in production; runtime regression test required |
-| Sync | Session binding and ownership checks present; collection payload schemas, consent, rate limiting, authoritative assessment and multi-device tests require review |
-| Live Firebase | Blocked by project access; target agni-f6867 |
-| App Check | Console enforcement not verified |
-| Hybrid inference | Device eligibility and live fallback require verification |
-| Deployment | Full-stack staging and rollback not verified |
+| Root web typecheck | Passed locally after generating the Prisma client |
+| Root web lint | Passed locally with zero warnings |
+| Root web tests | 9/9 shared learning-core tests passed |
+| Root production build | Passed locally; Next.js built the web routes and standalone output |
+| Root dependency audit | `npm audit --audit-level=high` reports zero vulnerabilities after refreshing the lockfile |
+| Mobile contract and static checks | 785 contract checks and 467 static checks passed |
+| Mobile web core | 9/9 shared learning-core tests passed |
+| Mobile functions | Typecheck passed; 8/8 tests passed; production dependency audit reported zero vulnerabilities |
+| Android build/tests | Must pass in the `AGNI Mobile Workspace` workflow before release |
+| iOS build/tests | Must pass in the `AGNI Mobile Workspace` workflow; local XCTest is unavailable in the current toolchain |
+| Firestore/Storage rules emulator | Must pass in CI with Java 21; this workstation currently has Java 17 |
+| GitHub Actions | The dependency PRs were previously failing at the checksum step before test jobs ran. A CI fix is required, then all PR workflows must be green on their current heads. |
+| Firebase live services | Not proven by local build checks. Confirm real authentication, Firestore sync, AI Logic, App Check enforcement, and Remote Config separately. |
+| Hosting | Oracle full-stack endpoint and health endpoint returned HTTP 200. GitHub Pages returns HTTP 200 for a separate static offline demo; it is not the Next.js backend. |
 
-## Before tagging
+## Before tagging a preview
 
-- Run frozen install, typecheck, lint, tests, coverage and both database builds.
-- Refresh source checksums using `python3 scripts/update-checksums.py`.
-- Verify all CI jobs on the exact release commit; inspect artifacts.
-- Publish only a clearly labelled preview until live security and deployment gates pass.
+- Verify the root and mobile workflows pass on the exact commit to be tagged.
+- Confirm all changes to hashed source files refresh `SHA256SUMS.txt`.
+- Inspect workflow artifacts and confirm no secrets were included.
+- Publish as a clearly labelled preview while live Firebase and physical-device checks remain incomplete.
 
 ## Before public full-stack rollout
 
-- Read official Firebase agent skills; confirm project access and billing approval.
-- Verify existing app registrations, provider settings and App Check enforcement.
+- Read the Firebase agent skills and confirm project access and billing approval.
+- Verify registered apps, authentication providers, and App Check enforcement in Firebase Console.
 - Apply reviewed PostgreSQL migrations to staging; do not use destructive schema pushes.
 - Run Firestore rules tests and multi-device conflict/recovery tests.
-- Verify live cloud inference, strict privacy, supported physical devices and rollback.
-- GitHub Pages is static only; use App Hosting for Next.js SSR and APIs.
+- Verify live cloud inference, privacy/consent behavior, supported physical devices, and rollback.
+- Use Firebase App Hosting or the maintained Oracle deployment for Next.js SSR and APIs; GitHub Pages serves only static content.
