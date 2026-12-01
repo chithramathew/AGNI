@@ -16,14 +16,14 @@
 | Root repository npm audit | Pass — 0 vulnerabilities |
 | Firebase emulator rules smoke | Pass in the prior audit run — Firestore direct writes denied; Storage owner/type/path cases enforced |
 | Root Next.js typecheck, lint and production build | Pass in the prior audit run |
-| Android release gate (PR run #32, commit `4064f9f`) | Pass — debug APK, Android unit tests, emulator instrumentation and iOS Simulator build |
-| Android/iOS mobile-source workflow (PR run #12, commit `4064f9f`) | Shared Swift package, contracts, backend/rules and PWA pass; Android KSP task fails under Gradle 8.13/JDK 17. Workflow updated to the already-verified Gradle 9.3.1/JDK 21 toolchain; rerun pending |
+| AGNI Release Gate (PR run #34, commit `24fd182`) | Pass — checksums, Firestore rules, Android APK/unit/emulator tests, both web database builds, iOS Simulator and macOS builds |
+| Android/iOS mobile-source workflow (PR run #14, commit `24fd182`) | Shared Swift package, contracts, backend/rules and PWA pass; Android KSP2 fails while processing Room 2.6.1 DAO suspend methods (`unexpected jvm signature V`). Room upgraded to 2.8.5, the current stable Room 2.x release; rerun pending |
 
 ## Release blockers
 
 1. **Firebase project access and deployment:** The configured target is `agni-f6867`, but the available Firebase identity cannot see it and receives HTTP 403 for project resources. No platform apps could be registered, no Firestore/Storage/Hosting resources checked or created, no providers enabled, and no Functions secret or App Check enforcement configured. Deployment has not happened.
 2. **Authentication coverage:** Email/password and guest auth are present on Android and iOS; Google is Android-only and Apple is iOS-only. iOS Google sign-in and phone/SMS verification are absent, although the requested provider matrix included Google and phone authentication. Do not represent provider coverage as complete.
-3. **Native release verification:** The release-gate CI passed Android APK build, unit/instrumentation tests and iOS Simulator build on commit `4064f9f`; the second Android workflow needs a rerun after its toolchain alignment. A real Android device and supported Apple device still need to verify sign-in, offline behavior, sync, AI routing and data deletion.
+3. **Native release verification:** AGNI Release Gate run #34 passed all jobs on commit `24fd182`. The separate Android mobile-source job failed on that commit because KSP2 crashes while processing Room 2.6.1 DAO suspend methods; Room is now upgraded to 2.8.5 and that workflow is pending. A real Android device and supported Apple device still need to verify sign-in, offline behavior, sync, AI routing and data deletion.
 4. **Store readiness:** Signing credentials, final bundle/application identifiers, store screenshots, privacy/data-safety declarations and submission metadata have not been validated against production builds. The iOS project is generated for local Xcode use and requires Xcode signing/archive validation.
 5. **AI capability constraint:** Android single-turn `PREFER_LOCAL` tutoring now uses Firebase AI Logic Hybrid with the `PREVIEW_FAST` category; the SDK may select Gemini Nano 4 Fast Preview on an eligible, developer-preview-enrolled device. `PREFER_ON_DEVICE` is allowed only with `cloud_ai` consent; local-only requests use `ONLY_ON_DEVICE` and fall back to bundled curriculum. Hybrid cloud fallback uses Firebase AI Logic directly, so App Check enforcement must be enabled in the project; its budget is a per-session client cap, not a server-enforced per-user quota. Multi-turn and advanced tasks remain on the consent-checked, rate-limited callable. Hybrid inference and ML Kit Prompt API are Experimental/beta, and the selected on-device model requires supported hardware and enrollment. iOS local inference uses Apple's Foundation Models.
 
@@ -45,7 +45,7 @@
   "production_gaps": [
     "Firebase console rules/App Check enforcement and provider configuration cannot be verified without project access",
     "Google iOS and phone/SMS auth are not implemented",
-    "The mobile-source Android workflow needs a rerun after aligning its Gradle/JDK versions"
+    "The mobile-source Android workflow needs a rerun after the Room/KSP compatibility fix"
   ]
 }
 ```
