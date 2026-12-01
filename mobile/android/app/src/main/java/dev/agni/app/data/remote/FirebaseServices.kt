@@ -2,6 +2,7 @@ package dev.agni.app.data.remote
 
 import android.content.Context
 import com.google.firebase.Firebase
+import com.google.firebase.FirebaseApp
 import com.google.firebase.appcheck.appCheck
 import com.google.firebase.appcheck.debug.DebugAppCheckProviderFactory
 import com.google.firebase.appcheck.playintegrity.PlayIntegrityAppCheckProviderFactory
@@ -12,7 +13,6 @@ import com.google.firebase.auth.userProfileChangeRequest
 import com.google.firebase.functions.FirebaseFunctions
 import com.google.firebase.functions.functions
 import com.google.firebase.remoteconfig.FirebaseRemoteConfig
-import com.google.firebase.remoteconfig.remoteConfig
 import com.google.firebase.remoteconfig.remoteConfigSettings
 import dev.agni.app.BuildConfig
 import kotlinx.coroutines.tasks.await
@@ -90,17 +90,20 @@ data class Flags(
  * requests that did not come from this app. Analytics, Crashlytics and FCM are
  * deliberately absent: they start only after the matching consent is granted.
  */
-class FirebaseServices(@Suppress("UNUSED_PARAMETER") private val context: Context) {
-    private val auth: FirebaseAuth = FirebaseAuth.getInstance()
-    private val functions: FirebaseFunctions = Firebase.functions("asia-south1")
-    private val remoteConfig: FirebaseRemoteConfig = Firebase.remoteConfig
+class FirebaseServices(private val context: Context) {
+    private val app: FirebaseApp? = FirebaseApp.getApps(context).firstOrNull() ?: FirebaseApp.initializeApp(context)
+    private val auth: FirebaseAuth? by lazy { app?.let { FirebaseAuth.getInstance(it) } }
+    private val functions: FirebaseFunctions? by lazy { app?.let { FirebaseFunctions.getInstance(it, "asia-south1") } }
+    private val remoteConfig: FirebaseRemoteConfig? by lazy { app?.let { FirebaseRemoteConfig.getInstance(it) } }
     private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
 
-    val currentUser: FirebaseUser? get() = auth.currentUser
-    val uid: String? get() = auth.currentUser?.uid
-    val isSignedIn: Boolean get() = auth.currentUser != null
+    val isConfigured: Boolean get() = app != null
+    val currentUser: FirebaseUser? get() = auth?.currentUser
+    val uid: String? get() = auth?.currentUser?.uid
+    val isSignedIn: Boolean get() = auth?.currentUser != null
 
     fun initAppCheck() {
+        if (app == null) return
         Firebase.appCheck.installAppCheckProviderFactory(
             if (BuildConfig.DEBUG) DebugAppCheckProviderFactory.getInstance()
             else PlayIntegrityAppCheckProviderFactory.getInstance(),
@@ -108,7 +111,9 @@ class FirebaseServices(@Suppress("UNUSED_PARAMETER") private val context: Contex
     }
 
     /** Remote Config drives model budgets and limits; defaults keep the app usable offline. */
-    suspend fun refreshFlags(): Flags = runCatching {
+    suspend fun refreshFlags(): Flags {
+        val remoteConfig = remoteConfig ?: return Flags()
+        return runCatching {
         remoteConfig.setConfigSettingsAsync(
             remoteConfigSettings { minimumFetchIntervalInSeconds = if (BuildConfig.DEBUG) 0L else 3600L },
         )
@@ -129,34 +134,35 @@ class FirebaseServices(@Suppress("UNUSED_PARAMETER") private val context: Contex
             policyVersion = remoteConfig.getString("policy_version"),
             minSupportedVersion = remoteConfig.getLong("min_supported_version").toInt(),
         )
-    }.getOrDefault(Flags())
+        }.getOrDefault(Flags())
+    }
 
     // ── authentication ──────────────────────────────────────────────────────
     suspend fun signInWithEmail(email: String, password: String) {
-        auth.signInWithEmailAndPassword(email.trim(), password).await()
+        requireNotNull(auth) { "Firebase app is not configured." }.signInWithEmailAndPassword(email.trim(), password).await()
     }
 
     suspend fun signUpWithEmail(email: String, password: String, displayName: String) {
-        val result = auth.createUserWithEmailAndPassword(email.trim(), password).await()
+        val result = requireNotNull(auth) { "Firebase app is not configured." }.createUserWithEmailAndPassword(email.trim(), password).await()
         result.user?.updateProfile(userProfileChangeRequest { this.displayName = displayName })?.await()
     }
 
     suspend fun signInAnonymously() {
-        auth.signInAnonymously().await()
+        requireNotNull(auth) { "Firebase app is not configured." }.signInAnonymously().await()
     }
 
     suspend fun signInWithGoogle(idToken: String) {
-        auth.signInWithCredential(GoogleAuthProvider.getCredential(idToken, null)).await()
+        requireNotNull(auth) { "Firebase app is not configured." }.signInWithCredential(GoogleAuthProvider.getCredential(idToken, null)).await()
     }
 
-    suspend fun sendPasswordReset(email: String) = auth.sendPasswordResetEmail(email.trim()).await()
+    suspend fun sendPasswordReset(email: String) = requireNotNull(auth) { "Firebase app is not configured." }.sendPasswordResetEmail(email.trim()).await()
 
-    fun signOut() = auth.signOut()
+    fun signOut() { auth?.signOut() }
 
     /** Server-side erasure first (Firestore + Storage + Auth record), then the local record. */
     suspend fun deleteAccount() {
         callAs<Map<String, JsonElement>>("deleteAccount")
-        auth.currentUser?.delete()?.await()
+        auth?.currentUser?.delete()?.await()
     }
 
     // ── sync ────────────────────────────────────────────────────────────────
@@ -182,7 +188,7 @@ class FirebaseServices(@Suppress("UNUSED_PARAMETER") private val context: Contex
     // ── callable plumbing ───────────────────────────────────────────────────
     private suspend fun callable(name: String, payload: Any?): JsonElement {
         val data: Any = payload?.let { toPlain(it) } ?: emptyMap<String, Any>()
-        val response = functions.getHttpsCallable(name).call(data).await()
+        val response = requireNotNull(functions) { "Firebase app is not configured." }.getHttpsCallable(name).call(data).await()
         return toJsonElement(response.data)
     }
 

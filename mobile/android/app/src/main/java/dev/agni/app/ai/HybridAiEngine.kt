@@ -3,6 +3,12 @@ package dev.agni.app.ai
 import dev.agni.app.data.remote.FirebaseServices
 import dev.agni.app.data.remote.Flags
 import dev.agni.app.data.remote.TutorRequest
+import com.google.firebase.Firebase
+import com.google.firebase.ai.ai
+import com.google.firebase.ai.type.GenerativeBackend
+import com.google.firebase.ai.type.InferenceMode
+import com.google.firebase.ai.type.OnDeviceConfig
+import com.google.firebase.ai.type.PublicPreviewAPI
 import dev.agni.app.data.repo.AgniRepository
 import dev.agni.core.AiMode
 import dev.agni.core.ConsentState
@@ -198,23 +204,24 @@ class HybridAiEngine(
  * `gradle/libs.versions.toml` must be confirmed against the Firebase AI Logic
  * release notes at release time (docs/RELEASE.md, gate R4).
  */
+@OptIn(PublicPreviewAPI::class)
 internal object OnDeviceInference {
     const val MODEL_NAME: String = "gemini-nano-on-device"
 
     fun isAvailable(): Boolean = runCatching {
-        val model = com.google.firebase.Firebase.ai
+        val model = Firebase.ai(backend = GenerativeBackend.googleAI())
             .generativeModel(
-                modelName = "gemini-2.0-flash",
-                inferenceMode = com.google.firebase.ai.type.InferenceMode.PREFER_ON_DEVICE,
+                modelName = "gemini-3.8-flash",
+                onDeviceConfig = OnDeviceConfig(mode = InferenceMode.ONLY_ON_DEVICE),
             )
         model != null
     }.getOrDefault(false)
 
     suspend fun generate(prompt: String): String {
-        val model = com.google.firebase.Firebase.ai
+        val model = Firebase.ai(backend = GenerativeBackend.googleAI())
             .generativeModel(
-                modelName = "gemini-2.0-flash",
-                inferenceMode = com.google.firebase.ai.type.InferenceMode.PREFER_ON_DEVICE,
+                modelName = "gemini-3.8-flash",
+                onDeviceConfig = OnDeviceConfig(mode = InferenceMode.ONLY_ON_DEVICE),
             )
         return model.generateContent(prompt).text.orEmpty()
     }

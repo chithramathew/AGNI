@@ -36,7 +36,7 @@ jobs:
           npm --prefix mobile/functions test
           npm --prefix mobile/functions audit --omit=dev
       - name: Firestore client-write rules smoke
-        run: npx --yes firebase-tools@15.37.0 --config mobile/firebase.json emulators:exec --only auth,firestore --project demo-agni "node mobile/firebase/rules-smoke.mjs"
+        run: npx --yes firebase-tools@15.37.0 --config mobile/firebase.json emulators:exec --only auth,firestore,storage --project demo-agni "node mobile/firebase/rules-smoke.mjs"
 
   android:
     runs-on: ubuntu-latest
@@ -45,6 +45,8 @@ jobs:
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: "17" }
       - uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools platforms;android-35 build-tools;35.0.0
       - name: Build and test Android app
         working-directory: mobile/android
         run: ./gradlew --no-daemon :app:assembleDebug :app:testDebugUnitTest

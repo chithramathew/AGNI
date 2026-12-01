@@ -4,6 +4,13 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.ksp)
     alias(libs.plugins.compose.compiler)
+    alias(libs.plugins.google.services) apply false
+}
+
+// The Firebase app config is generated from the registered app in agni-f6867.
+// Source checkouts without that file still build and run in offline mode.
+if (file("google-services.json").exists()) {
+    apply(plugin = "com.google.gms.google-services")
 }
 
 android {
@@ -90,6 +97,7 @@ dependencies {
     implementation(libs.firebase.remote.config)
     implementation(libs.firebase.storage)
     implementation(libs.firebase.ai)
+    implementation(libs.firebase.ai.ondevice)
     implementation(libs.play.services.auth)
     implementation(libs.androidx.credentials)
     implementation(libs.androidx.credentials.playauth)

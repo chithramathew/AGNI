@@ -47,7 +47,7 @@ public enum Srs {
             next.reps = 1
             next.lapses = 0
             next.stateCode = g == 1 ? SrsCardState.learning.rawValue : SrsCardState.review.rawValue
-            next.scheduledDays = g == 1 ? 0 : intervalDays(s)
+            next.scheduledDays = g == 1 ? 0 : intervalDays(stability: s)
             return next
         }
 
@@ -74,7 +74,7 @@ public enum Srs {
         next.difficulty = dNew
         next.reps = card.reps + 1
         next.stateCode = SrsCardState.review.rawValue
-        next.scheduledDays = intervalDays(sNew)
+        next.scheduledDays = intervalDays(stability: sNew)
         return next
     }
 

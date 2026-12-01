@@ -35,11 +35,10 @@ public struct TutorResponse: Codable, Sendable {
 /// ownership checks and rate limits); reads of the learner's own documents also
 /// come through a callable so the client never needs broad Firestore access.
 public actor SyncService {
-    private let functions: Functions
+    private lazy var functions = Functions.functions(region: "asia-south1")
     private var budget: Int = Int.max
 
     public init() {
-        self.functions = Functions.functions(region: "asia-south1")
     }
 
     public func budgetRemaining() -> Int { budget }

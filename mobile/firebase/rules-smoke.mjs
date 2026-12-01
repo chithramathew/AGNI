@@ -1,5 +1,5 @@
-// Exercise the security rule boundary against the local Auth + Firestore
-// emulators. Run through `firebase emulators:exec --only auth,firestore ...`.
+// Exercise the security rule boundary against local Auth, Firestore, and Storage
+// emulators. Run through `firebase emulators:exec --only auth,firestore,storage ...`.
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 
@@ -41,3 +41,32 @@ const writeResponse = await fetch(writeUrl, {
 const writeBody = await writeResponse.text();
 assert.equal(writeResponse.status, 403, `Direct Firestore write was not denied: ${writeBody}`);
 console.log("Firestore emulator denies direct client writes to the user tree.");
+
+const storageHost = process.env.FIREBASE_STORAGE_EMULATOR_HOST || "127.0.0.1:9199";
+async function upload(path, contentType) {
+  const url = new URL(`http://${storageHost}/v0/b/${projectId}.appspot.com/o`);
+  url.searchParams.set("uploadType", "media");
+  url.searchParams.set("name", path);
+  return fetch(url, {
+    method: "POST",
+    headers: { authorization: `Bearer ${idToken}`, "content-type": contentType },
+    body: new Uint8Array([65, 71, 78, 73]),
+  });
+}
+
+const avatar = await upload(`users/${localId}/avatars/avatar.png`, "image/png");
+const avatarBody = await avatar.text();
+assert.equal(avatar.status, 200, `Owner image upload should be allowed: ${avatarBody}`);
+
+const otherOwner = await upload("users/someone-else/avatars/avatar.png", "image/png");
+const otherOwnerBody = await otherOwner.text();
+assert.equal(otherOwner.status, 403, `Cross-user upload should be denied: ${otherOwnerBody}`);
+
+const unsupported = await upload(`users/${localId}/avatars/payload.svg`, "image/svg+xml");
+const unsupportedBody = await unsupported.text();
+assert.equal(unsupported.status, 403, `SVG upload should be denied: ${unsupportedBody}`);
+
+const arbitraryPath = await upload(`users/${localId}/misc/file.png`, "image/png");
+const arbitraryBody = await arbitraryPath.text();
+assert.equal(arbitraryPath.status, 403, `Unlisted storage path should be denied: ${arbitraryBody}`);
+console.log("Storage emulator enforces owner paths and the image/PDF content-type allowlist.");

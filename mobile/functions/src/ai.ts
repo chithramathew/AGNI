@@ -4,6 +4,9 @@ import { consumeAiQuota } from "./ratelimit.js";
 import { tutorSchema } from "./schemas.js";
 import { LIMITS } from "./config.js";
 import { AgniError, type TutorReply, type TutorRequest } from "./types.js";
+import { defineSecret } from "firebase-functions/params";
+
+export const geminiApiKey = defineSecret("GEMINI_API_KEY");
 
 const SYSTEM_PROMPT = `You are AGNI, a study tutor for higher-education learners in India.
 Answer in the learner's language. Be concrete, short and encouraging.
@@ -107,7 +110,7 @@ export function redactServerSide(text: string): string {
  * provider can be swapped without touching the gateway.
  */
 async function callModel(prompt: string, context?: string): Promise<string> {
-  const apiKey = process.env.GEMINI_API_KEY;
+  const apiKey = geminiApiKey.value();
   if (!apiKey) {
     throw new AgniError("ai_not_configured", "Cloud AI is not configured for this project.", "failed-precondition");
   }
@@ -117,7 +120,7 @@ async function callModel(prompt: string, context?: string): Promise<string> {
     contents: [
       {
         role: "user",
-        parts: [{ text: context ? `${prompt}\n\nContext:\n${context.slice(0, 4000)}` : prompt }],
+        parts: [{ text: context ? `${prompt}\n\nContext:\n${redactServerSide(context).slice(0, 4000)}` : prompt }],
       },
     ],
     // Current Gemini 3.x models reject the legacy sampling parameters; keep
@@ -126,8 +129,12 @@ async function callModel(prompt: string, context?: string): Promise<string> {
   };
 
   const response = await fetch(
-    `https://generativelanguage.googleapis.com/v1beta/models/${LIMITS.model}:generateContent?key=${apiKey}`,
-    { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) },
+    `https://generativelanguage.googleapis.com/v1beta/models/${LIMITS.model}:generateContent`,
+    {
+      method: "POST",
+      headers: { "content-type": "application/json", "x-goog-api-key": apiKey },
+      body: JSON.stringify(body),
+    },
   );
 
   if (!response.ok) {

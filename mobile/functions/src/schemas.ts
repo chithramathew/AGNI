@@ -48,8 +48,15 @@ export const doubtSchema = z
 
 export const answerSchema = z
   .object({
-    doubtId: z.string().min(1).max(128),
-    body: z.string().min(1).max(4000),
+    doubtId: z.string().min(1).max(128).regex(/^[A-Za-z0-9_-]+$/),
+    body: z.string().trim().min(1).max(4000),
+  })
+  .strict();
+
+export const acceptAnswerSchema = z
+  .object({
+    doubtId: z.string().min(1).max(128).regex(/^[A-Za-z0-9_-]+$/),
+    answerId: z.string().min(1).max(128).regex(/^[A-Za-z0-9_-]+$/),
   })
   .strict();
 
@@ -67,7 +74,13 @@ const consentRecordSchema = z.object({
   action: z.enum(["grant", "update", "withdraw"]),
   appVersion: z.string().max(32).optional(),
   createdAt: isoDate,
-}).strict();
+})
+  .strict()
+  .superRefine((record, context) => {
+    if (record.action === "withdraw" && Object.values(record.purposes).some(Boolean)) {
+      context.addIssue({ code: "custom", message: "A withdrawal must turn off every consent purpose.", path: ["purposes"] });
+    }
+  });
 
 /** Refuse documents that would be rejected by contracts/schema.json anyway. */
 export function validateDocumentPayload(collection: string, payload: unknown): void {

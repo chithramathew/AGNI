@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { resolveConflict, statusFor } from "../src/conflict.js";
 import { redactServerSide } from "../src/ai.js";
-import { syncOpSchema, tutorSchema, validateDocumentPayload } from "../src/schemas.js";
+import { acceptAnswerSchema, answerSchema, syncOpSchema, tutorSchema, validateDocumentPayload } from "../src/schemas.js";
 
 // Tests run from the compiled output (functions/lib/test), so resolve the
 // repository contract relative to the package root instead of the file.
@@ -91,6 +91,19 @@ test("consent payload validation is strict and accepts the mobile contract", () 
   assert.doesNotThrow(() => validateDocumentPayload("consents", record));
   assert.throws(() => validateDocumentPayload("consents", { ...record, purposes: { cloud_ai: true } }));
   assert.throws(() => validateDocumentPayload("consents", { ...record, cloud_ai: true }));
+  assert.throws(() => validateDocumentPayload("consents", {
+    ...record,
+    action: "withdraw",
+    purposes: { ...record.purposes, cloud_ai: true },
+  }), "withdrawal cannot leave cloud AI enabled");
+});
+
+test("community answers validate identifiers and non-empty bounded text", () => {
+  assert.ok(answerSchema.safeParse({ doubtId: "doubt-1", body: "Answer" }).success);
+  assert.ok(!answerSchema.safeParse({ doubtId: "../other", body: "Answer" }).success);
+  assert.ok(!answerSchema.safeParse({ doubtId: "doubt-1", body: "   " }).success);
+  assert.ok(acceptAnswerSchema.safeParse({ doubtId: "doubt-1", answerId: "answer_2" }).success);
+  assert.ok(!acceptAnswerSchema.safeParse({ doubtId: "doubt-1", answerId: "../../answer" }).success);
 });
 
 test("tutor schema bounds the prompt length", () => {

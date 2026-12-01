@@ -1,15 +1,18 @@
 import { initializeApp } from "firebase-admin/app";
 import { onCall, HttpsError, type CallableRequest } from "firebase-functions/v2/https";
+import type { SecretParam } from "firebase-functions/params";
 import { setGlobalOptions } from "firebase-functions/v2";
 import { REGION, LIMITS } from "./config.js";
 import { requireAppCheck, requireCaller, userDoc } from "./guards.js";
 import { pushOps, pullDocs } from "./sync.js";
-import { tutor, usageSummary } from "./ai.js";
+import { geminiApiKey, tutor, usageSummary } from "./ai.js";
 import { deleteAccount as eraseAccount, exportData as exportAllData } from "./account.js";
-import { syncPullSchema, doubtSchema } from "./schemas.js";
+import { syncPullSchema, doubtSchema, answerSchema, acceptAnswerSchema } from "./schemas.js";
 import { db } from "./guards.js";
 import { FieldValue } from "firebase-admin/firestore";
 import { AgniError } from "./types.js";
+import { ZodError } from "zod";
+import { enforceWriteRate } from "./ratelimit.js";
 
 initializeApp();
 
@@ -25,10 +28,16 @@ setGlobalOptions({
 function guarded<T>(
   name: string,
   handler: (caller: { uid: string }, request: CallableRequest) => Promise<T>,
-  options: { enforceAppCheck?: boolean } = {},
+  options: { enforceAppCheck?: boolean; secrets?: SecretParam[] } = {},
 ) {
+  const callableOptions = {
+    enforceAppCheck: options.enforceAppCheck ?? true,
+    cors: true,
+    region: REGION,
+    ...(options.secrets ? { secrets: options.secrets } : {}),
+  };
   return onCall(
-    { enforceAppCheck: options.enforceAppCheck ?? true, cors: true, region: REGION },
+    callableOptions,
     async (request) => {
       try {
         requireAppCheck(request as unknown as { app?: { appId?: string } });
@@ -39,6 +48,9 @@ function guarded<T>(
           throw new HttpsError(error.status as never, error.message, { code: error.code });
         }
         if (error instanceof HttpsError) throw error;
+        if (error instanceof ZodError) {
+          throw new HttpsError("invalid-argument", "The request did not match the expected format.");
+        }
         console.error(`[${name}]`, error);
         throw new HttpsError("internal", "Something went wrong. Nothing was lost — the client will retry.");
       }
@@ -65,7 +77,7 @@ export const syncPull = guarded("syncPull", async (caller, request) => {
 export const aiTutor = guarded(
   "aiTutor",
   async (caller, request) => tutor(caller.uid, request.data),
-  { enforceAppCheck: true },
+  { enforceAppCheck: true, secrets: [geminiApiKey] },
 );
 
 export const aiUsage = guarded("aiUsage", async (caller) => usageSummary(caller.uid));
@@ -77,6 +89,7 @@ export const deleteAccount = guarded("deleteAccount", async (caller) => eraseAcc
 // ── community doubts (online-only by design) ──────────────────────────────
 export const postDoubt = guarded("postDoubt", async (caller, request) => {
   const parsed = doubtSchema.parse(request.data);
+  await enforceWriteRate(caller.uid, 20);
   const now = new Date().toISOString();
   const ref = db().collection("doubts").doc();
   const profile = (await userDoc(caller.uid).get()).data() as { displayName?: string } | undefined;
@@ -96,7 +109,8 @@ export const postDoubt = guarded("postDoubt", async (caller, request) => {
 });
 
 export const answerDoubt = guarded("answerDoubt", async (caller, request) => {
-  const { doubtId, body } = request.data as { doubtId: string; body: string };
+  const { doubtId, body } = answerSchema.parse(request.data);
+  await enforceWriteRate(caller.uid, 20);
   const doubtRef = db().collection("doubts").doc(doubtId);
   const doubt = await doubtRef.get();
   if (!doubt.exists) throw new AgniError("not_found", "That doubt no longer exists.", "not-found");
@@ -114,13 +128,19 @@ export const answerDoubt = guarded("answerDoubt", async (caller, request) => {
 });
 
 export const acceptAnswer = guarded("acceptAnswer", async (caller, request) => {
-  const { doubtId, answerId } = request.data as { doubtId: string; answerId: string };
+  const { doubtId, answerId } = acceptAnswerSchema.parse(request.data);
   const doubtRef = db().collection("doubts").doc(doubtId);
-  const doubt = await doubtRef.get();
-  if (!doubt.exists) throw new AgniError("not_found", "That doubt no longer exists.", "not-found");
-  if ((doubt.data() as { authorId?: string }).authorId !== caller.uid) {
-    throw new AgniError("forbidden", "Only the person who asked can accept an answer.", "permission-denied");
-  }
-  await doubtRef.set({ acceptedAnswerId: answerId, updatedAt: new Date().toISOString() }, { merge: true });
+  const answerRef = doubtRef.collection("answers").doc(answerId);
+  await db().runTransaction(async (tx) => {
+    const doubt = await tx.get(doubtRef);
+    if (!doubt.exists) throw new AgniError("not_found", "That doubt no longer exists.", "not-found");
+    if ((doubt.data() as { authorId?: string }).authorId !== caller.uid) {
+      throw new AgniError("forbidden", "Only the person who asked can accept an answer.", "permission-denied");
+    }
+    const answer = await tx.get(answerRef);
+    if (!answer.exists) throw new AgniError("not_found", "That answer no longer exists.", "not-found");
+    tx.update(answerRef, { accepted: true });
+    tx.update(doubtRef, { acceptedAnswerId: answerId, updatedAt: new Date().toISOString() });
+  });
   return { ok: true };
 });

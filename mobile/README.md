@@ -62,6 +62,16 @@ cd .. && npx firebase-tools emulators:start --only auth,firestore,functions,host
 npx firebase-tools deploy --only hosting,functions,firestore:rules,firestore:indexes,storage
 ```
 
+The Firebase CLI example targets `agni-f6867`. Before deploying, register the
+Android package `dev.agni.learn` and the iOS bundle ID in that project, download
+their Firebase configuration files into the platform projects, enable the
+implemented Authentication providers, create Firestore in the configured region,
+enable Storage and App Check, and set the `GEMINI_API_KEY` Functions secret. The
+mapping selects a target but does not register apps or enable cloud services.
+Current provider coverage is partial: email/password and guest sign-in are on both
+platforms, Google is Android-only, and Apple is iOS-only. iOS Google sign-in and
+phone/SMS verification are not yet implemented.
+
 Firebase configuration is **not** in the repository. Drop
 `android/app/google-services.json` and `ios/Resources/GoogleService-Info.plist`
 in place, or run without them: the apps then start in fully offline mode, which

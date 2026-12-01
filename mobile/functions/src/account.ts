@@ -37,6 +37,15 @@ export async function deleteAccount(uid: string): Promise<{ deleted: number; sto
     await doc.ref.set({ authorId: "deleted-user", authorName: "Deleted learner" }, { merge: true });
   }
 
+  const authoredAnswers = await db().collectionGroup("answers").where("authorId", "==", uid).get();
+  for (let offset = 0; offset < authoredAnswers.docs.length; offset += 400) {
+    const batch = db().batch();
+    for (const answer of authoredAnswers.docs.slice(offset, offset + 400)) {
+      batch.update(answer.ref, { authorId: "deleted-user", authorName: "Deleted learner" });
+    }
+    await batch.commit();
+  }
+
   const leaderboard = await db().collection("leaderboard").doc(uid).get();
   if (leaderboard.exists) {
     await leaderboard.ref.delete();
@@ -71,15 +80,10 @@ async function deleteCollection(ref: FirebaseFirestore.CollectionReference, batc
 }
 
 async function deleteStoragePrefix(prefix: string): Promise<number> {
-  try {
-    const bucket = getStorage().bucket();
-    const [files] = await bucket.getFiles({ prefix });
-    await Promise.all(files.map((file) => file.delete().catch(() => undefined)));
-    return files.length;
-  } catch {
-    // No bucket configured (or Storage not enabled): nothing to erase.
-    return 0;
-  }
+  const bucket = getStorage().bucket();
+  const [files] = await bucket.getFiles({ prefix });
+  await Promise.all(files.map((file) => file.delete()));
+  return files.length;
 }
 
 /** Full export of everything AGNI holds about a learner. */

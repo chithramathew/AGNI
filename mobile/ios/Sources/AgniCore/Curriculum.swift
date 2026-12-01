@@ -50,5 +50,3 @@ public struct Quiz: Codable, Identifiable, Sendable {
     public let durationMin: Int
     public let questions: [QuizQuestion]
 }
-
-extension QuizQuestion: Identifiable {}

@@ -16,7 +16,7 @@ public final class FirebaseBootstrap: @unchecked Sendable {
     public private(set) var isConfigured = false
     public private(set) var flags = AgniFlags()
 
-    private let remoteConfig = RemoteConfig.remoteConfig()
+    private lazy var remoteConfig = RemoteConfig.remoteConfig()
 
     private init() {}
 
@@ -26,10 +26,15 @@ public final class FirebaseBootstrap: @unchecked Sendable {
     @discardableResult
     public func configure() -> Bool {
         guard !isConfigured else { return true }
-        guard FirebaseApp.configure() != nil || FirebaseApp.app() != nil else {
-            isConfigured = false
-            return false
+        if FirebaseApp.app() == nil {
+            guard let path = Bundle.main.path(forResource: "GoogleService-Info", ofType: "plist"),
+                  let options = FirebaseOptions(contentsOfFile: path) else {
+                isConfigured = false
+                return false
+            }
+            FirebaseApp.configure(options: options)
         }
+        guard FirebaseApp.app() != nil else { return false }
         #if DEBUG
         AppCheck.setAppCheckProviderFactory(AppCheckDebugProviderFactory())
         #else

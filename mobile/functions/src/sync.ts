@@ -26,6 +26,9 @@ interface StoredDoc {
  */
 export async function pushOps(uid: string, rawOps: unknown, deviceIdHint?: string): Promise<SyncResult[]> {
   const parsed = syncPushSchema.parse({ ops: rawOps });
+  if (Buffer.byteLength(JSON.stringify(parsed.ops), "utf8") > LIMITS.maxBatchBytes) {
+    throw new AgniError("invalid_argument", "The sync batch is too large.");
+  }
   await enforceWriteRate(uid);
   await ensureProfile(uid);
 
