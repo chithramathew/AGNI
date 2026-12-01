@@ -94,7 +94,7 @@ public actor SyncService {
             "prompt": prompt,
             "mode": mode.rawValue,
         ])
-        guard let data = result.data else { throw AgniSyncError.emptyResponse }
+        let data = result.data
         let json = try JSONSerialization.data(withJSONObject: data)
         let response = try JSONDecoder().decode(TutorResponse.self, from: json)
         budget = response.budgetRemaining

@@ -1,7 +1,10 @@
 import Foundation
+import FirebaseAuth
+#if canImport(UIKit)
 import AuthenticationServices
 import CryptoKit
-import FirebaseAuth
+import UIKit
+#endif
 
 /// Identity. Email + password and Sign in with Apple; anonymous when the learner
 /// does not want an account. Nothing here is required to use the app.
@@ -11,8 +14,6 @@ public final class AuthService: NSObject, ObservableObject, @unchecked Sendable 
     @Published public private(set) var displayName: String?
 
     private var handle: AuthStateDidChangeListenerHandle?
-    private var webAuthPresentationAnchor: ASPresentationAnchor?
-
     public override init() {
         super.init()
     }
@@ -36,11 +37,9 @@ public final class AuthService: NSObject, ObservableObject, @unchecked Sendable 
 
     public func signUp(email: String, password: String, displayName: String) async throws {
         let result = try await Auth.auth().createUser(withEmail: email, password: password)
-        if let user = result.user {
-            let change = user.createProfileChangeRequest()
-            change.displayName = displayName
-            try await change.commitChanges()
-        }
+        let change = result.user.createProfileChangeRequest()
+        change.displayName = displayName
+        try await change.commitChanges()
     }
 
     public func signInAnonymously() async throws {
@@ -48,13 +47,14 @@ public final class AuthService: NSObject, ObservableObject, @unchecked Sendable 
     }
 
     public func sendPasswordReset(email: String) async throws {
-        try await Auth.auth().sendPasswordResetEmail(toEmail: email)
+        try await Auth.auth().sendPasswordReset(withEmail: email)
     }
 
     public func signOut() {
         try? Auth.auth().signOut()
     }
 
+    #if canImport(UIKit)
     // ── Sign in with Apple ──────────────────────────────────────────────────
     public func signInWithApple() async throws {
         let nonce = Self.randomNonce()
@@ -105,11 +105,12 @@ public final class AuthService: NSObject, ObservableObject, @unchecked Sendable 
         let hashed = SHA256.hash(data: Data(input.utf8))
         return hashed.map { String(format: "%02x", $0) }.joined()
     }
+    #endif
 }
 
+#if canImport(UIKit)
 extension AuthService: ASAuthorizationControllerPresentationContextProviding {
     public func presentationAnchor(for controller: ASAuthorizationController) -> ASPresentationAnchor {
-        if let anchor = webAuthPresentationAnchor { return anchor }
         let scene = UIApplication.shared.connectedScenes.first as? UIWindowScene
         return scene?.windows.first ?? ASPresentationAnchor()
     }
@@ -140,7 +141,4 @@ public enum AgniAuthError: LocalizedError {
         }
     }
 }
-
-#if canImport(UIKit)
-import UIKit
 #endif
