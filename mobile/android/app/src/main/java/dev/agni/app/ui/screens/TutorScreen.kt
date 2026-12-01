@@ -70,13 +70,13 @@ fun TutorScreen(vm: AgniViewModel) {
                             .clickable { vm.setTutorMode(mode) }
                             .padding(horizontal = 10.dp, vertical = 6.dp),
                     ) {
-                        Text(mode.title, style = MaterialTheme.typography.labelSmall)
+                        Text(mode.displayName(), style = MaterialTheme.typography.labelSmall)
                     }
                 }
             }
             Spacer(Modifier.height(4.dp))
             Text(
-                state.mode.explanation + if (!online) " · offline right now" else "",
+                state.mode.description() + if (!online) " · offline right now" else "",
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -180,4 +180,18 @@ fun TutorScreen(vm: AgniViewModel) {
             ) { Text("Send") }
         }
     }
+}
+
+private fun AiMode.displayName(): String = when (this) {
+    AiMode.LOCAL_ONLY -> "Local only"
+    AiMode.PREFER_LOCAL -> "Prefer local"
+    AiMode.PREFER_CLOUD -> "Prefer cloud"
+    AiMode.CLOUD_ONLY -> "Cloud only"
+}
+
+private fun AiMode.description(): String = when (this) {
+    AiMode.LOCAL_ONLY -> "Use on-device help or the saved lesson library."
+    AiMode.PREFER_LOCAL -> "Try on-device help first; use cloud only with your consent."
+    AiMode.PREFER_CLOUD -> "Use cloud help first, with an offline fallback."
+    AiMode.CLOUD_ONLY -> "Use cloud help; Cloud AI consent is required."
 }

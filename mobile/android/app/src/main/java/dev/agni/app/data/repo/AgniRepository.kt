@@ -22,6 +22,10 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
 
 @Serializable
 data class ProgressDoc(
@@ -184,7 +188,7 @@ class AgniRepository(
     suspend fun awardTutor(): XpOutcome = award("tutor") { Xp.awardTutor(earnedTodayFor("tutor")) }
 
     /** Adds XP under the per-event daily cap and keeps the local streak in step. */
-    private suspend fun award(bucket: String, compute: () -> dev.agni.core.XpAward): XpOutcome {
+    private suspend fun award(bucket: String, compute: suspend () -> dev.agni.core.XpAward): XpOutcome {
         val award = compute()
         val today = todayKey()
         val earnedToday = db.meta().get("xpToday:$bucket:$today")?.toIntOrNull() ?: 0
@@ -329,14 +333,14 @@ class AgniRepository(
     suspend fun consent(): ConsentState {
         val raw = db.meta().get(KEY_CONSENT) ?: return ConsentState()
         return runCatching {
-            val map = json.decodeFromString(MapSerializerHolder.serializer, raw)
+            val map = json.decodeFromString<Map<String, Boolean>>(raw)
             ConsentState(map.mapKeys { ConsentPurpose.valueOf(it.key.uppercase()) })
         }.getOrElse { ConsentState() }
     }
 
     fun consentFlow(): Flow<ConsentState> = db.meta().observe(KEY_CONSENT).map { raw ->
         if (raw == null) ConsentState() else runCatching {
-            ConsentState(json.decodeFromString(MapSerializerHolder.serializer, raw)
+            ConsentState(json.decodeFromString<Map<String, Boolean>>(raw)
                 .mapKeys { ConsentPurpose.valueOf(it.key.uppercase()) })
         }.getOrElse { ConsentState() }
     }
@@ -344,7 +348,7 @@ class AgniRepository(
     /** Records the consent decision locally *and* syncs the receipt (a legal record). */
     suspend fun setConsent(state: ConsentState, action: String, policyVersion: String, policyHash: String) {
         val wire = state.purposes.mapKeys { it.key.name.lowercase() }
-        db.meta().put(MetaEntity(KEY_CONSENT, json.encodeToString(MapSerializerHolder.serializer, wire)))
+        db.meta().put(MetaEntity(KEY_CONSENT, json.encodeToString(wire)))
         val now = Instant.ofEpochMilli(clock()).toString()
         val doc = ConsentDoc(
             id = UUID.randomUUID().toString(), policyVersion = policyVersion, policyHash = policyHash,
@@ -383,18 +387,25 @@ class AgniRepository(
     // ── data rights ─────────────────────────────────────────────────────────
     /** Full local export as one JSON document — the DPDP/GDPR access right. */
     suspend fun exportJson(): String {
-        val payload = buildMap {
-            put("exportedAt", Instant.ofEpochMilli(clock()).toString())
-            put("schemaVersion", "1")
-            put("deviceId", deviceId)
-            SyncCollection.entries.forEach { collection ->
-                put(collection.wire(), db.documents().all(collection.wire()).map { it.json })
-            }
-            put("meta", mapOf(
-                "xp" to xp(), "streak" to streak(), "consent" to db.meta().get(KEY_CONSENT),
-            ))
+        val exportedAt = Instant.ofEpochMilli(clock()).toString()
+        val documents = SyncCollection.entries.associate { collection ->
+            collection.wire() to db.documents().all(collection.wire()).map { json.parseToJsonElement(it.json) }
         }
-        return json.encodeToString(MapSerializerHolder.mapAnySerializer, payload)
+        val xpValue = xp()
+        val streakValue = streak()
+        val consentValue = db.meta().get(KEY_CONSENT)?.let(json::parseToJsonElement) ?: JsonNull
+        val payload = buildJsonObject {
+            put("exportedAt", JsonPrimitive(exportedAt))
+            put("schemaVersion", JsonPrimitive("1"))
+            put("deviceId", JsonPrimitive(deviceId))
+            documents.forEach { (collection, rows) -> put(collection, JsonArray(rows)) }
+            put("meta", buildJsonObject {
+                put("xp", JsonPrimitive(xpValue))
+                put("streak", JsonPrimitive(streakValue))
+                put("consent", consentValue)
+            })
+        }
+        return payload.toString()
     }
 
     /** Wipes every local trace. Cloud deletion is a separate, server-side call. */
@@ -459,15 +470,4 @@ fun SyncCollection.wire(): String = when (this) {
     SyncCollection.USAGE -> "usage"
     SyncCollection.CONSENTS -> "consents"
     SyncCollection.DOUBTS -> "doubts"
-}
-
-private object MapSerializerHolder {
-    val serializer = kotlinx.serialization.builtins.MapSerializer(
-        kotlinx.serialization.builtins.serializer<String>(),
-        kotlinx.serialization.builtins.serializer<Boolean>(),
-    )
-    val mapAnySerializer = kotlinx.serialization.builtins.MapSerializer(
-        kotlinx.serialization.builtins.serializer<String>(),
-        kotlinx.serialization.json.JsonElement.serializer(),
-    )
 }

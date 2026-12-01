@@ -125,10 +125,10 @@ d53b97f86b7ccabe09fb27884cb754d5c87150fbea307f9079a8ed5d1b6cd48a  mobile/android
 d9e5f913dc1f639e47aea174c6ce0004c055e8c2bbdb5dda709a28eafd37f3c8  mobile/android/app/src/main/assets/curriculum.json
 f0b557b798240a66d7bb4acca8ae6f4c8e7354386d6a415e26ebfe48bcf3ce70  mobile/android/app/src/main/java/dev/agni/app/AgniApplication.kt
 758466c956f13fbec2851b97ad1650fd8c8b25dc0c0eb15fb94b1e4244e37432  mobile/android/app/src/main/java/dev/agni/app/MainActivity.kt
-d3b4c3014eea66d5d09bce45cff9fb779020257219bef02c7fc2902cfc41c5a6  mobile/android/app/src/main/java/dev/agni/app/ai/HybridAiEngine.kt
+1c07d7c3b7b372f8dc0bc6d6868d367d3ed706461bbb1235fd917ab21967cf05  mobile/android/app/src/main/java/dev/agni/app/ai/HybridAiEngine.kt
 e23b7c744219fe6f6a7cc78e9064fc9536cd52254d30d7da2f546c8edc3a3151  mobile/android/app/src/main/java/dev/agni/app/data/local/Db.kt
 eaf81997d517bb5e4933fbf7d5c5281d61e90a751f713036d3d76bcbf1ed1cbc  mobile/android/app/src/main/java/dev/agni/app/data/remote/FirebaseServices.kt
-aa1302b88069c42b3f6f347c77e96a091e90c42effec2822c50ca3f00b7d8704  mobile/android/app/src/main/java/dev/agni/app/data/repo/AgniRepository.kt
+70f0872ea917414e1af9a97fd019b200b53c1981a0a5ab742b42bf03acea90ba  mobile/android/app/src/main/java/dev/agni/app/data/repo/AgniRepository.kt
 166dd3a67de88fe900c2cc6758411f15615330568f2a93ed14cc39e29b8d55c3  mobile/android/app/src/main/java/dev/agni/app/data/seed/Curriculum.kt
 4734b352a92e51882de838f23a1a97127d676890f4b6ec2c85b72ccfe049c55a  mobile/android/app/src/main/java/dev/agni/app/ui/AgniViewModel.kt
 2ad6dd0e5d9c4ec69393d815aac8fb9adeee289843d13f0205f147de5fe28a6b  mobile/android/app/src/main/java/dev/agni/app/ui/AppRoot.kt
@@ -139,7 +139,7 @@ e8e0089cea7c0062ea14344c4081a7cfb278702c52308e4f0797d410f285e285  mobile/android
 b1bb95b2702e586c2ea074abd4b0a23a06a168b002384cbc4bb5f1fc33a51732  mobile/android/app/src/main/java/dev/agni/app/ui/screens/ProgressScreen.kt
 bdf73709906e4b7f9be4d24d56e18385a9806602086d55f9fec3095056b77a02  mobile/android/app/src/main/java/dev/agni/app/ui/screens/QuizScreen.kt
 25397b84ff498b7be9dff50c8e712ed4be1aa30f36802620c544dc17f7194184  mobile/android/app/src/main/java/dev/agni/app/ui/screens/SettingsScreens.kt
-d8961e291493c9390c193d1be4ec12b83c1393c88a7ab45ce9473154050eeaf7  mobile/android/app/src/main/java/dev/agni/app/ui/screens/TutorScreen.kt
+2f8753b26c3927d5b195d2e848e1e8f6c849b18f761c136de1988fa3e6705d18  mobile/android/app/src/main/java/dev/agni/app/ui/screens/TutorScreen.kt
 ff7a3ec14e15a65d52c67883d5288522f1ba51880bd7b980683ab910e01d28ea  mobile/android/app/src/main/java/dev/agni/app/ui/theme/Theme.kt
 810f7d989cadf650ae25cb500811c6b38d634711ef0818e16c187e394e884dc3  mobile/android/app/src/main/java/dev/agni/app/work/SyncWorker.kt
 e83167b1d08f4a1545a479ea8d67c4dfe642fc97487eab9687a888913d260786  mobile/android/app/src/main/res/drawable/ic_launcher_background.xml
@@ -184,7 +184,7 @@ e75632f27cb49e64cc5457cde82787318b9dcf20d514b0df03581419b6b647a5  mobile/contrac
 dc92e6b688860ca2e2e0f26469ef49ccbea452ac7f694b14359920ff15980ab3  mobile/docs/ALGORITHMS.md
 868ce90e930a9c19147962518c809b72ce4ea03871b4e7e672395b4c4a7931b4  mobile/docs/CONTRACT_FIELDS.md
 f4d3df3985146b8b1da810d59b6b1a1cd89c8a249029814ebebdc8a8b2efd006  mobile/docs/FEATURE_PARITY.md
-a3eaa96485d04a5749902e6a554c3325c8d6c6d0c56efbd9244699bcff404f69  mobile/docs/FINAL_READINESS_AUDIT.md
+f377915c9a6773ee52eb14ea75f760dc3656988b23b82419e99c3f4de03bdbdf  mobile/docs/FINAL_READINESS_AUDIT.md
 f049949d242279cbf2842da17c95ee5490f74cd51f396a005cc80b94dc5fc9d9  mobile/docs/FIREBASE_MATRIX.md
 3adb9a8a099fca3f5669efdcbd9baed6d47a8d1ca81d34482b0dce41ae45e5f4  mobile/docs/MODERATION.md
 05ecb83834aa60f1921b74ae8fe26bf6fe6e2a0d573918c28d2b5520e09772be  mobile/docs/SYNC_PROTOCOL.md
