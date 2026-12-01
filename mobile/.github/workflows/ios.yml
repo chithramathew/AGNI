@@ -1,0 +1,66 @@
+name: ios
+
+on:
+  push:
+    branches: [main]
+    paths: ["ios/**", "contracts/**", ".github/workflows/ios.yml"]
+  pull_request:
+    paths: ["ios/**", "contracts/**"]
+  workflow_dispatch:
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  core:
+    name: swift core + vectors
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: swift version
+        run: swift --version
+      - name: unit tests against the shared vectors
+        working-directory: ios
+        run: swift test --parallel
+
+  app:
+    name: app build (no signing)
+    needs: core
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: install xcodegen
+        run: brew install xcodegen
+      - name: restore Firebase config
+        env: { GOOGLE_SERVICE_INFO_PLIST: "${{ secrets.GOOGLE_SERVICE_INFO_PLIST }}" }
+        run: |
+          if [ -n "$GOOGLE_SERVICE_INFO_PLIST" ]; then
+            printf '%s' "$GOOGLE_SERVICE_INFO_PLIST" > ios/Resources/GoogleService-Info.plist
+          else
+            echo "::warning::GOOGLE_SERVICE_INFO_PLIST secret missing — building offline-only configuration"
+          fi
+      - name: generate project
+        run: ./scripts/generate-ios-project.sh
+      - name: build
+        working-directory: ios
+        run: |
+          xcodebuild -project Agni.xcodeproj -scheme Agni \
+            -configuration Debug -destination 'generic/platform=iOS Simulator' \
+            CODE_SIGNING_ALLOWED=NO build
+
+  ui-tests:
+    name: ui tests (simulator)
+    needs: app
+    runs-on: macos-15
+    if: github.event_name == 'push'
+    steps:
+      - uses: actions/checkout@v4
+      - run: brew install xcodegen
+      - run: ./scripts/generate-ios-project.sh
+      - name: run UI tests
+        working-directory: ios
+        run: |
+          xcodebuild test -project Agni.xcodeproj -scheme Agni \
+            -destination 'platform=iOS Simulator,name=iPhone 16' \
+            CODE_SIGNING_ALLOWED=NO

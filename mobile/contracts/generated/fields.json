@@ -1,0 +1,332 @@
+{
+  "collections": {
+    "attempts": {
+      "definition": "attempt",
+      "optional": [
+        "durationSec"
+      ],
+      "properties": [
+        "answers",
+        "correctCount",
+        "createdAt",
+        "durationSec",
+        "id",
+        "passed",
+        "quizId",
+        "score",
+        "skippedCount",
+        "title",
+        "totalMarks",
+        "updatedAt",
+        "wrongCount"
+      ],
+      "required": [
+        "answers",
+        "correctCount",
+        "createdAt",
+        "id",
+        "passed",
+        "quizId",
+        "score",
+        "skippedCount",
+        "title",
+        "totalMarks",
+        "updatedAt",
+        "wrongCount"
+      ]
+    },
+    "cards": {
+      "definition": "card",
+      "optional": [
+        "createdAt"
+      ],
+      "properties": [
+        "back",
+        "createdAt",
+        "deckId",
+        "dueAt",
+        "front",
+        "id",
+        "srs",
+        "updatedAt"
+      ],
+      "required": [
+        "back",
+        "deckId",
+        "dueAt",
+        "front",
+        "id",
+        "srs",
+        "updatedAt"
+      ]
+    },
+    "consents": {
+      "definition": "consentRecord",
+      "optional": [
+        "appVersion",
+        "policyHash"
+      ],
+      "properties": [
+        "action",
+        "appVersion",
+        "createdAt",
+        "id",
+        "policyHash",
+        "policyVersion",
+        "purposes"
+      ],
+      "required": [
+        "action",
+        "createdAt",
+        "id",
+        "policyVersion",
+        "purposes"
+      ]
+    },
+    "decks": {
+      "definition": "deck",
+      "optional": [
+        "cardCount",
+        "createdAt",
+        "source",
+        "sourceRef",
+        "subject"
+      ],
+      "properties": [
+        "cardCount",
+        "createdAt",
+        "id",
+        "source",
+        "sourceRef",
+        "subject",
+        "title",
+        "updatedAt"
+      ],
+      "required": [
+        "id",
+        "title",
+        "updatedAt"
+      ]
+    },
+    "doubts": {
+      "definition": "doubt",
+      "optional": [
+        "acceptedAnswerId",
+        "answerCount",
+        "authorName",
+        "subject",
+        "upvotes"
+      ],
+      "properties": [
+        "acceptedAnswerId",
+        "answerCount",
+        "authorId",
+        "authorName",
+        "body",
+        "createdAt",
+        "id",
+        "subject",
+        "title",
+        "updatedAt",
+        "upvotes"
+      ],
+      "required": [
+        "authorId",
+        "body",
+        "createdAt",
+        "id",
+        "title",
+        "updatedAt"
+      ]
+    },
+    "notes": {
+      "definition": "note",
+      "optional": [
+        "createdAt",
+        "pinned",
+        "subject",
+        "summary",
+        "tags"
+      ],
+      "properties": [
+        "content",
+        "createdAt",
+        "id",
+        "pinned",
+        "subject",
+        "summary",
+        "tags",
+        "title",
+        "updatedAt"
+      ],
+      "required": [
+        "content",
+        "id",
+        "title",
+        "updatedAt"
+      ]
+    },
+    "outbox": {
+      "definition": "outboxOp",
+      "optional": [
+        "baseUpdatedAt",
+        "dead"
+      ],
+      "properties": [
+        "baseUpdatedAt",
+        "collection",
+        "createdAt",
+        "dead",
+        "deviceId",
+        "docId",
+        "kind",
+        "nextAttemptAt",
+        "opId",
+        "payload",
+        "tries"
+      ],
+      "required": [
+        "collection",
+        "createdAt",
+        "deviceId",
+        "docId",
+        "kind",
+        "nextAttemptAt",
+        "opId",
+        "payload",
+        "tries"
+      ]
+    },
+    "profile": {
+      "definition": "learnerProfile",
+      "optional": [
+        "lastActiveDate",
+        "level",
+        "streak",
+        "timeZone",
+        "xp"
+      ],
+      "properties": [
+        "createdAt",
+        "displayName",
+        "goalMinutes",
+        "lastActiveDate",
+        "level",
+        "streak",
+        "timeZone",
+        "updatedAt",
+        "xp"
+      ],
+      "required": [
+        "createdAt",
+        "displayName",
+        "goalMinutes",
+        "updatedAt"
+      ]
+    },
+    "progress": {
+      "definition": "progress",
+      "optional": [
+        "courseId"
+      ],
+      "properties": [
+        "completed",
+        "courseId",
+        "deviceId",
+        "lessonId",
+        "progressPct",
+        "updatedAt"
+      ],
+      "required": [
+        "completed",
+        "deviceId",
+        "lessonId",
+        "progressPct",
+        "updatedAt"
+      ]
+    },
+    "sessions": {
+      "definition": "learningSession",
+      "optional": [
+        "detail",
+        "route"
+      ],
+      "properties": [
+        "createdAt",
+        "detail",
+        "id",
+        "route",
+        "title",
+        "type",
+        "updatedAt",
+        "xpEarned"
+      ],
+      "required": [
+        "createdAt",
+        "id",
+        "title",
+        "type",
+        "updatedAt",
+        "xpEarned"
+      ]
+    },
+    "tutorMessages": {
+      "definition": "tutorMessage",
+      "optional": [],
+      "properties": [
+        "content",
+        "createdAt",
+        "id",
+        "model",
+        "reason",
+        "role",
+        "route",
+        "sessionId",
+        "updatedAt",
+        "verified"
+      ],
+      "required": [
+        "content",
+        "createdAt",
+        "id",
+        "model",
+        "reason",
+        "role",
+        "route",
+        "sessionId",
+        "updatedAt",
+        "verified"
+      ]
+    },
+    "usage": {
+      "definition": "usageEvent",
+      "optional": [
+        "inputChars",
+        "latencyMs",
+        "model",
+        "outputChars",
+        "success",
+        "updatedAt"
+      ],
+      "properties": [
+        "createdAt",
+        "feature",
+        "id",
+        "inputChars",
+        "latencyMs",
+        "model",
+        "outputChars",
+        "route",
+        "success",
+        "updatedAt"
+      ],
+      "required": [
+        "createdAt",
+        "feature",
+        "id",
+        "route"
+      ]
+    }
+  },
+  "schemaVersion": 1
+}

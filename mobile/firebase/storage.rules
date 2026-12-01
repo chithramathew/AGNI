@@ -1,0 +1,21 @@
+rules_version = '2';
+
+// Storage holds learner-owned artefacts only: exported certificates and the
+// avatar they chose. Everything is scoped to the uid path, size-capped and
+// type-restricted; nothing is public.
+service firebase.storage {
+  match /b/{bucket}/o {
+    match /users/{uid}/{allPaths=**} {
+      allow read: if request.auth != null && request.auth.uid == uid;
+      allow write: if request.auth != null
+        && request.auth.uid == uid
+        && request.resource.size < 5 * 1024 * 1024
+        && request.resource.contentType.matches('image/.*|application/pdf');
+      allow delete: if request.auth != null && request.auth.uid == uid;
+    }
+
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

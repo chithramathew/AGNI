@@ -1,0 +1,43 @@
+# Build output
+build/
+.gradle/
+android/local.properties
+android/app/build/
+android/.cxx/
+ios/.build/
+ios/build/
+ios/Agni.xcodeproj/
+ios/DerivedData/
+functions/lib/
+dist/
+*.aab
+*.apk
+*.ipa
+*.class
+*.jar
+
+# Firebase configuration (project-specific, never committed)
+google-services.json
+GoogleService-Info.plist
+.firebaserc
+
+# Secrets
+.env
+.env.*
+!.env.example
+*.keystore
+*.jks
+*.p12
+*.mobileprovision
+local.properties
+
+# Tooling
+node_modules/
+__pycache__/
+*.pyc
+.idea/
+.DS_Store
+*.log
+coverage/
+playwright-report/
+test-results/

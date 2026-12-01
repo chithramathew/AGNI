@@ -111,6 +111,7 @@ Local persistence and cloud inference are separate concerns: offline-capable app
 - Firebase JavaScript SDK: AI Logic, Authentication, App Check, Firestore, and Remote Config
 - Tailwind CSS, Zustand, and a progressive web app shell
 - Android companion under [`android/`](android/)
+- Shared-contract offline-first Android, iOS, and PWA workspace under [`mobile/`](mobile/)
 
 See [`package.json`](package.json) and the platform documentation for exact versions and setup.
 
@@ -139,6 +140,22 @@ Open <http://localhost:3000>. If using SQLite, check that `DATABASE_URL` in `.en
 
 Never commit a production `.env`, service account key, private token, or App Check debug token. Client configuration and project provisioning do not prove that a model request or Firebase product operation succeeds; verify each service in the intended Firebase project.
 
+## Offline-first mobile workspace
+
+[`mobile/`](mobile/README.md) contains an additional, self-contained Android
+(Compose), iOS (SwiftUI), and installable PWA implementation. It shares its
+curriculum and algorithm contract across the clients and includes a Firebase
+Functions backend and a Firestore rules smoke test. The root Next.js app remains
+the main web application; the mobile PWA is a separate client and does not yet
+share the root app's sign-in or Firestore-sync adapter.
+
+Start with [`mobile/README.md`](mobile/README.md) and its
+[`feature parity report`](mobile/docs/FEATURE_PARITY.md). Offline learning works
+without Firebase configuration. Cloud sync and cloud AI require the mobile apps
+to be registered against the intended Firebase project and configured in the
+console. The mobile implementation does not yet include phone sign-in or Google
+sign-in on iOS.
+
 ## Security and known limits
 
 - Firebase services require project configuration and console-side setup.
@@ -158,7 +175,9 @@ Contributions from developers, educators, learners, and researchers are welcome.
 
 ## License
 
-AGNI is distributed under the [MIT License](LICENSE).
+The root application is distributed under the [MIT License](LICENSE). The
+separate offline-first mobile workspace is licensed under Apache-2.0; see
+[`mobile/LICENSE`](mobile/LICENSE) and [`mobile/NOTICE`](mobile/NOTICE).
 
 ## Links
 

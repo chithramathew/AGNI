@@ -1,0 +1,20 @@
+AGNI — Open Source Learning Intelligence
+Copyright 2026 AGNI contributors
+
+This product includes software developed at:
+  - The Apache Software Foundation (Apache License 2.0)
+
+Bundled curriculum content in contracts/seed/curriculum.json was authored for
+this project and is licensed under Apache-2.0 with the rest of the source.
+
+Third-party runtime dependencies (all permissively licensed):
+  - Firebase Android/Apple SDKs, Google Play services (Apache-2.0 / Google terms)
+  - AndroidX, Jetpack Compose (Apache-2.0)
+  - Kotlin standard library, kotlinx.serialization (Apache-2.0)
+  - Room (Apache-2.0)
+  - Firebase AI Logic (Google terms)
+  - firebase-admin, firebase-functions, zod (Apache-2.0 / MIT)
+
+The FSRS-6 scheduling equations implemented in this project are described in the
+open spaced-repetition literature; the implementation here (AGNI-SRS v1) is an
+independent implementation of those published equations with pinned rounding.

@@ -1,0 +1,120 @@
+{
+ "purposes": [
+  "core_local",
+  "cloud_ai",
+  "analytics",
+  "crash",
+  "personalisation"
+ ],
+ "features": [
+  "app",
+  "cloud_ai",
+  "analytics_upload",
+  "crash_upload",
+  "personalisation"
+ ],
+ "cases": [
+  {
+   "name": "all_granted",
+   "purposes": {
+    "core_local": true,
+    "cloud_ai": true,
+    "analytics": true,
+    "crash": true,
+    "personalisation": true
+   },
+   "expected": {
+    "app": true,
+    "cloud_ai": true,
+    "analytics_upload": true,
+    "crash_upload": true,
+    "personalisation": true
+   }
+  },
+  {
+   "name": "none_set",
+   "purposes": {
+    "core_local": false,
+    "cloud_ai": false,
+    "analytics": false,
+    "crash": false,
+    "personalisation": false
+   },
+   "expected": {
+    "app": false,
+    "cloud_ai": false,
+    "analytics_upload": false,
+    "crash_upload": false,
+    "personalisation": false
+   }
+  },
+  {
+   "name": "core_only",
+   "purposes": {
+    "core_local": true,
+    "cloud_ai": false,
+    "analytics": false,
+    "crash": false,
+    "personalisation": false
+   },
+   "expected": {
+    "app": true,
+    "cloud_ai": false,
+    "analytics_upload": false,
+    "crash_upload": false,
+    "personalisation": false
+   }
+  },
+  {
+   "name": "core_and_analytics",
+   "purposes": {
+    "core_local": true,
+    "cloud_ai": false,
+    "analytics": true,
+    "crash": false,
+    "personalisation": false
+   },
+   "expected": {
+    "app": true,
+    "cloud_ai": false,
+    "analytics_upload": true,
+    "crash_upload": false,
+    "personalisation": false
+   }
+  },
+  {
+   "name": "all_but_personalisation",
+   "purposes": {
+    "core_local": true,
+    "cloud_ai": true,
+    "analytics": true,
+    "crash": true,
+    "personalisation": false
+   },
+   "expected": {
+    "app": true,
+    "cloud_ai": true,
+    "analytics_upload": true,
+    "crash_upload": true,
+    "personalisation": false
+   }
+  },
+  {
+   "name": "cloud_without_core",
+   "purposes": {
+    "core_local": false,
+    "cloud_ai": true,
+    "analytics": true,
+    "crash": true,
+    "personalisation": true
+   },
+   "expected": {
+    "app": false,
+    "cloud_ai": false,
+    "analytics_upload": false,
+    "crash_upload": false,
+    "personalisation": false
+   }
+  }
+ ]
+}

@@ -1,0 +1,273 @@
+{
+ "table": {
+  "lesson_first": {
+   "amount": 10,
+   "cap": null
+  },
+  "lesson_repeat": {
+   "amount": 2,
+   "cap": 20
+  },
+  "quiz_passed": {
+   "amount": 20,
+   "cap": 60
+  },
+  "quiz_perfect_bonus": {
+   "amount": 15,
+   "cap": 45
+  },
+  "flashcard_per5": {
+   "amount": 1,
+   "cap": 15
+  },
+  "note_created": {
+   "amount": 3,
+   "cap": 20
+  },
+  "tutor_question": {
+   "amount": 2,
+   "cap": 10
+  },
+  "doubt_accepted": {
+   "amount": 15,
+   "cap": 45
+  },
+  "streak_day": {
+   "amount": 1,
+   "cap": 10
+  }
+ },
+ "level_cases": [
+  {
+   "xp": 0,
+   "level": 1
+  },
+  {
+   "xp": 99,
+   "level": 1
+  },
+  {
+   "xp": 100,
+   "level": 2
+  },
+  {
+   "xp": 399,
+   "level": 2
+  },
+  {
+   "xp": 400,
+   "level": 3
+  },
+  {
+   "xp": 900,
+   "level": 4
+  },
+  {
+   "xp": 1000,
+   "level": 4
+  },
+  {
+   "xp": 2500,
+   "level": 6
+  },
+  {
+   "xp": 10000,
+   "level": 11
+  }
+ ],
+ "award_cases": [
+  {
+   "name": "lesson_first",
+   "event": "lesson_completed",
+   "earnedToday": 0,
+   "expected": {
+    "awarded": 10,
+    "capped": false,
+    "cap": null,
+    "key": "lesson_first"
+   }
+  },
+  {
+   "name": "lesson_repeat_capped",
+   "event": "lesson_completed",
+   "repeat": true,
+   "earnedToday": 18,
+   "expected": {
+    "awarded": 2,
+    "capped": false,
+    "cap": 20,
+    "key": "lesson_repeat"
+   }
+  },
+  {
+   "name": "quiz_passed",
+   "event": "quiz_completed",
+   "earnedToday": 0,
+   "expected": {
+    "awarded": 20,
+    "capped": false,
+    "cap": 60,
+    "key": "quiz_passed"
+   }
+  },
+  {
+   "name": "quiz_perfect",
+   "event": "quiz_completed",
+   "perfect": true,
+   "earnedToday": 0,
+   "expected": {
+    "awarded": 35,
+    "capped": false,
+    "cap": 60,
+    "key": "quiz_passed"
+   }
+  },
+  {
+   "name": "quiz_capped",
+   "event": "quiz_completed",
+   "earnedToday": 55,
+   "expected": {
+    "awarded": 5,
+    "capped": true,
+    "cap": 60,
+    "key": "quiz_passed"
+   }
+  },
+  {
+   "name": "flashcards",
+   "event": "flashcards_reviewed",
+   "earnedToday": 0,
+   "expected": {
+    "awarded": 1,
+    "capped": false,
+    "cap": 15,
+    "key": "flashcard_per5"
+   }
+  },
+  {
+   "name": "flashcards_exhausted",
+   "event": "flashcards_reviewed",
+   "earnedToday": 15,
+   "expected": {
+    "awarded": 0,
+    "capped": true,
+    "cap": 15,
+    "key": "flashcard_per5"
+   }
+  },
+  {
+   "name": "note",
+   "event": "note_created",
+   "earnedToday": 0,
+   "expected": {
+    "awarded": 3,
+    "capped": false,
+    "cap": 20,
+    "key": "note_created"
+   }
+  },
+  {
+   "name": "tutor",
+   "event": "tutor_question",
+   "earnedToday": 8,
+   "expected": {
+    "awarded": 2,
+    "capped": false,
+    "cap": 10,
+    "key": "tutor_question"
+   }
+  },
+  {
+   "name": "doubt",
+   "event": "doubt_accepted",
+   "earnedToday": 0,
+   "expected": {
+    "awarded": 15,
+    "capped": false,
+    "cap": 45,
+    "key": "doubt_accepted"
+   }
+  },
+  {
+   "name": "streak_day_7",
+   "event": "streak_day",
+   "earnedToday": 0,
+   "streak": 7,
+   "expected": {
+    "awarded": 7,
+    "capped": false,
+    "cap": 10,
+    "key": "streak_day"
+   }
+  },
+  {
+   "name": "streak_day_30",
+   "event": "streak_day",
+   "earnedToday": 0,
+   "streak": 30,
+   "expected": {
+    "awarded": 10,
+    "capped": false,
+    "cap": 10,
+    "key": "streak_day"
+   }
+  }
+ ],
+ "streak_cases": [
+  {
+   "name": "same_day",
+   "last": "2026-12-01",
+   "today": "2026-12-01",
+   "streak": 5,
+   "expected": {
+    "streak": 5,
+    "changed": false,
+    "reset": false
+   }
+  },
+  {
+   "name": "consecutive",
+   "last": "2026-11-30",
+   "today": "2026-12-01",
+   "streak": 5,
+   "expected": {
+    "streak": 6,
+    "changed": true,
+    "reset": false
+   }
+  },
+  {
+   "name": "gap_two_days",
+   "last": "2026-11-29",
+   "today": "2026-12-01",
+   "streak": 5,
+   "expected": {
+    "streak": 1,
+    "changed": true,
+    "reset": true
+   }
+  },
+  {
+   "name": "first_ever",
+   "last": null,
+   "today": "2026-12-01",
+   "streak": 0,
+   "expected": {
+    "streak": 1,
+    "changed": true,
+    "reset": true
+   }
+  },
+  {
+   "name": "month_boundary",
+   "last": "2026-11-30",
+   "today": "2026-12-01",
+   "streak": 30,
+   "expected": {
+    "streak": 31,
+    "changed": true,
+    "reset": false
+   }
+  }
+ ]
+}

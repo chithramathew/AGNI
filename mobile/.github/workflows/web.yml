@@ -1,0 +1,36 @@
+name: web
+
+on:
+  push:
+    branches: [main]
+    paths: ["web/**", "contracts/**", ".github/workflows/web.yml"]
+  pull_request:
+    paths: ["web/**", "contracts/**"]
+  workflow_dispatch:
+
+concurrency:
+  group: web-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: core tests + offline smoke
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "22" }
+      - name: core against the shared vectors
+        run: node --test web/tests/*.test.mjs
+      - name: install playwright
+        working-directory: web
+        run: |
+          npm init -y >/dev/null 2>&1 || true
+          npm install --no-save @playwright/test@1.49.0
+          npx playwright install --with-deps chromium
+      - name: offline smoke test
+        working-directory: web
+        run: node smoke.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: web-smoke, path: web/test-results, retention-days: 7 }

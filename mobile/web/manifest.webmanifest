@@ -1,0 +1,16 @@
+{
+  "name": "AGNI — offline learning intelligence",
+  "short_name": "AGNI",
+  "description": "Offline-first learning: lessons, quizzes, flashcards and a hybrid AI tutor.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#120B06",
+  "theme_color": "#120B06",
+  "categories": ["education", "productivity"],
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "icon-maskable.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "maskable" }
+  ]
+}
