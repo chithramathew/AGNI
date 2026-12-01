@@ -83,7 +83,7 @@ public struct QuizView: View {
     private enum OptionState { case idle, chosen, correct, wrong }
 
     private func state(for question: QuizQuestion, option: Int) -> OptionState {
-        if let result {
+        if result != nil {
             if option == question.correctIndex { return .correct }
             if selected[question.id] == option { return .wrong }
             return .idle
