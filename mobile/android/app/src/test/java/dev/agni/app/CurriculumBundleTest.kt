@@ -1,5 +1,6 @@
 package dev.agni.app
 
+import android.app.Application
 import dev.agni.app.data.seed.CurriculumSource
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -8,12 +9,14 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
 
 /**
  * Guards the shipped offline bundle: if a build drops the asset or the JSON
  * drifts from the contract, this fails before the app ever reaches a device.
  */
 @RunWith(RobolectricTestRunner::class)
+@Config(application = Application::class)
 class CurriculumBundleTest {
 
     private val source = CurriculumSource(RuntimeEnvironment.getApplication())
