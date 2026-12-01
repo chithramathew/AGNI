@@ -80,6 +80,11 @@ fun TutorScreen(vm: AgniViewModel) {
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            Text(
+                "First-turn help can stay on-device. Follow-up chat uses cloud AI for conversation context and needs your Cloud AI consent.",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
             if (!consent.isGranted(dev.agni.core.ConsentPurpose.CLOUD_AI)) {
                 Text(
                     "Cloud AI is off, so answers come from this device or your offline library.",

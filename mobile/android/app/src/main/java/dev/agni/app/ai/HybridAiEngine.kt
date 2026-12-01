@@ -7,8 +7,11 @@ import com.google.firebase.Firebase
 import com.google.firebase.ai.ai
 import com.google.firebase.ai.type.GenerativeBackend
 import com.google.firebase.ai.type.InferenceMode
+import com.google.firebase.ai.type.InferenceSource
 import com.google.firebase.ai.type.OnDeviceConfig
+import com.google.firebase.ai.type.OnDeviceModelOption
 import com.google.firebase.ai.type.PublicPreviewAPI
+import com.google.firebase.ai.OnDeviceModelStatus
 import dev.agni.app.data.repo.AgniRepository
 import dev.agni.core.AiMode
 import dev.agni.core.ConsentState
@@ -34,12 +37,11 @@ data class AiAnswer(
 /**
  * Hybrid inference with an honest receipt.
  *
- * Three paths, in the order the router allows:
- *  1. **On-device** through Firebase AI Logic's on-device inference mode. The SDK
- *     does not expose a per-response serving location, so this path is reported
- *     `verified = false` / `serving_location_estimated` and the UI shows `EST`.
- *  2. **Cloud** through our own callable, which is the one path we can prove.
- *  3. **Offline cache**: the bundled lesson answers, matched locally. Also provable.
+ * Short, single-turn tutoring uses Firebase AI Logic's hybrid SDK. It prefers
+ * the on-device model and only permits automatic cloud fallback after the
+ * learner granted cloud_ai consent. The SDK reports the actual inference source.
+ * Multi-turn / advanced requests use the guarded callable, and the curriculum
+ * remains the offline cache.
  *
  * The prompt is redacted before it leaves the device on every path, and cloud
  * calls require the `cloud_ai` consent — the router refuses otherwise.
@@ -58,31 +60,46 @@ class HybridAiEngine(
         cloudBudgetRemaining = remaining
     }
 
-    suspend fun ask(prompt: String, mode: AiMode, consent: ConsentState): AiAnswer =
+    suspend fun ask(prompt: String, mode: AiMode, consent: ConsentState, context: String? = null): AiAnswer =
         withContext(Dispatchers.IO) {
             val flags = flagsProvider()
             val safePrompt = Redact.redact(prompt)
+            if (!flags.aiEnabled) {
+                return@withContext offlineAnswer(safePrompt, RouteReason.POLICY_BLOCKED)
+            }
+            val online = onlineProvider()
+            val cloudConsent = Consent.canUse(Feature.CLOUD_AI, consent)
+            val cloudAllowed = cloudConsent && online && cloudBudgetRemaining > 0 && flags.aiEnabled
+            val onDeviceReady = OnDeviceInference.isAvailable(flags.aiLocalModelCategory)
             val input = RoutingInput(
                 mode = mode,
-                cloudConsent = Consent.canUse(Feature.CLOUD_AI, consent),
+                cloudConsent = cloudConsent,
                 coreConsent = Consent.canUse(Feature.APP, consent),
-                onDeviceReady = onDeviceAvailable(),
-                online = onlineProvider(),
+                onDeviceReady = onDeviceReady,
+                online = online,
                 promptChars = safePrompt.length,
                 localMaxChars = flags.localMaxChars,
                 cloudBudgetRemaining = cloudBudgetRemaining,
             )
-            when (val route = Routing.decide(input)) {
-                Route.ON_DEVICE -> onDevice(safePrompt, route.second)
-                Route.CLOUD -> cloud(safePrompt, mode)
-                Route.OFFLINE_CACHE -> offlineAnswer(safePrompt, route.second)
+            val (route, reason) = Routing.decide(input)
+            val useHybrid = flags.aiEnabled && flags.aiHybridEnabled &&
+                mode == AiMode.PREFER_LOCAL &&
+                context.isNullOrBlank() &&
+                safePrompt.length <= flags.localMaxChars &&
+                (onDeviceReady || cloudAllowed)
+            if (useHybrid) {
+                hybrid(safePrompt, reason, cloudAllowed, flags.aiLocalModelCategory)
+            } else when (route) {
+                Route.ON_DEVICE -> onDevice(safePrompt, reason, flags.aiLocalModelCategory)
+                Route.CLOUD -> cloud(safePrompt, mode, context)
+                Route.OFFLINE_CACHE -> offlineAnswer(safePrompt, reason)
                 Route.BLOCKED -> AiAnswer(
-                    text = blockedMessage(route.second),
+                    text = blockedMessage(reason),
                     receipt = RouteReceipt(
                         route = Route.BLOCKED,
                         model = "none",
                         verified = true,
-                        reason = route.second,
+                        reason = reason,
                         inputChars = safePrompt.length,
                     ),
                 )
@@ -90,28 +107,56 @@ class HybridAiEngine(
         }
 
     // ── paths ───────────────────────────────────────────────────────────────
-    private suspend fun onDevice(prompt: String, reason: RouteReason): AiAnswer = runCatching {
-        val text = OnDeviceInference.generate(prompt)
+    private suspend fun onDevice(prompt: String, reason: RouteReason, category: String): AiAnswer = runCatching {
+        val result = OnDeviceInference.generate(prompt, allowCloudFallback = false, category = category)
+        val modelName = result.modelName
         AiAnswer(
-            text = text,
+            text = result.text,
             receipt = RouteReceipt(
                 route = Route.ON_DEVICE,
-                model = OnDeviceInference.MODEL_NAME,
-                // Firebase AI Logic cannot prove serving location: say so.
-                verified = false,
-                reason = RouteReason.SERVING_LOCATION_ESTIMATED,
+                model = modelName,
+                verified = true,
+                reason = reason,
                 inputChars = prompt.length,
-                outputChars = text.length,
+                outputChars = result.text.length,
             ),
         )
     }.getOrElse {
         offlineAnswer(prompt, RouteReason.LOCAL_MODEL_UNAVAILABLE)
     }
 
-    private suspend fun cloud(prompt: String, mode: AiMode): AiAnswer {
+    /** Single-turn hybrid tutor: cloud fallback is impossible without cloud_ai consent. */
+    private suspend fun hybrid(
+        prompt: String,
+        reason: RouteReason,
+        allowCloudFallback: Boolean,
+        category: String,
+    ): AiAnswer = runCatching {
+        val started = System.currentTimeMillis()
+        val result = OnDeviceInference.generate(prompt, allowCloudFallback, category)
+        val route = if (result.source == InferenceSource.ON_DEVICE) Route.ON_DEVICE else Route.CLOUD
+        if (route == Route.CLOUD) cloudBudgetRemaining = (cloudBudgetRemaining - 1).coerceAtLeast(0)
+        AiAnswer(
+            text = result.text,
+            receipt = RouteReceipt(
+                route = route,
+                model = result.modelName,
+                // The SDK returns the serving source on every hybrid response.
+                verified = true,
+                reason = if (route == Route.ON_DEVICE) reason else RouteReason.CLOUD_CONSENT_GRANTED,
+                latencyMs = (System.currentTimeMillis() - started).toInt(),
+                inputChars = prompt.length,
+                outputChars = result.text.length,
+            ),
+        )
+    }.getOrElse {
+        offlineAnswer(prompt, if (allowCloudFallback) RouteReason.OFFLINE_NETWORK else RouteReason.LOCAL_MODEL_UNAVAILABLE)
+    }
+
+    private suspend fun cloud(prompt: String, mode: AiMode, context: String?): AiAnswer {
         val started = System.currentTimeMillis()
         val response = runCatching {
-            firebase.askTutor(TutorRequest(prompt = prompt, mode = mode.name))
+            firebase.askTutor(TutorRequest(prompt = prompt, mode = mode.name, context = context))
         }.getOrNull() ?: return offlineAnswer(prompt, RouteReason.OFFLINE_NETWORK)
 
         cloudBudgetRemaining = response.budgetRemaining
@@ -188,8 +233,6 @@ class HybridAiEngine(
         return terms.count { text.contains(it) }
     }
 
-    private fun onDeviceAvailable(): Boolean = runCatching { OnDeviceInference.isAvailable() }.getOrDefault(false)
-
     companion object {
         /** Cards due today, shown on the dashboard — a small SRS surface the UI reuses. */
         fun dueCount(states: List<dev.agni.core.SrsState>, nowMs: Long): Int =
@@ -206,23 +249,37 @@ class HybridAiEngine(
  */
 @OptIn(PublicPreviewAPI::class)
 internal object OnDeviceInference {
-    const val MODEL_NAME: String = "gemini-nano-on-device"
+    private const val CLOUD_MODEL = "gemini-3.8-flash"
 
-    fun isAvailable(): Boolean = runCatching {
-        val model = Firebase.ai(backend = GenerativeBackend.googleAI())
-            .generativeModel(
-                modelName = "gemini-3.8-flash",
-                onDeviceConfig = OnDeviceConfig(mode = InferenceMode.ONLY_ON_DEVICE),
-            )
-        model != null
+    data class Result(val text: String, val source: InferenceSource, val modelName: String)
+
+    suspend fun isAvailable(category: String): Boolean = runCatching {
+        model(InferenceMode.ONLY_ON_DEVICE, category).onDeviceExtension?.checkStatus() == OnDeviceModelStatus.AVAILABLE
     }.getOrDefault(false)
 
-    suspend fun generate(prompt: String): String {
-        val model = Firebase.ai(backend = GenerativeBackend.googleAI())
-            .generativeModel(
-                modelName = "gemini-3.8-flash",
-                onDeviceConfig = OnDeviceConfig(mode = InferenceMode.ONLY_ON_DEVICE),
-            )
-        return model.generateContent(prompt).text.orEmpty()
+    suspend fun generate(prompt: String, allowCloudFallback: Boolean, category: String): Result {
+        val model = model(
+            if (allowCloudFallback) InferenceMode.PREFER_ON_DEVICE else InferenceMode.ONLY_ON_DEVICE,
+            category,
+        )
+        val response = model.generateContent(prompt)
+        val source = response.inferenceSource
+        val actualModel = when (source) {
+            InferenceSource.ON_DEVICE -> model.onDeviceExtension?.getModelName() ?: "Firebase AI Logic / $category"
+            InferenceSource.IN_CLOUD -> response.modelVersion ?: CLOUD_MODEL
+        }
+        return Result(response.text.orEmpty(), source, actualModel)
+    }
+
+    private fun model(mode: InferenceMode, category: String) =
+        Firebase.ai(backend = GenerativeBackend.googleAI()).generativeModel(
+            modelName = CLOUD_MODEL,
+            onDeviceConfig = OnDeviceConfig(mode = mode, modelOption = modelOption(category)),
+        )
+
+    private fun modelOption(category: String): OnDeviceModelOption = when (category.uppercase()) {
+        "PREVIEW" -> OnDeviceModelOption.PREVIEW
+        "STABLE" -> OnDeviceModelOption.STABLE
+        else -> OnDeviceModelOption.PREVIEW_FAST
     }
 }

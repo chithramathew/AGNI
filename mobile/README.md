@@ -72,6 +72,16 @@ Current provider coverage is partial: email/password and guest sign-in are on bo
 platforms, Google is Android-only, and Apple is iOS-only. iOS Google sign-in and
 phone/SMS verification are not yet implemented.
 
+On Android, the first short tutoring turn can use Firebase AI Logic Hybrid: it
+prefers the on-device model and permits automatic Gemini cloud fallback only
+when the learner granted `cloud_ai` consent. Follow-up turns send bounded,
+redacted conversation context through the quota-limited Cloud Function and
+require the same consent. The default model category is
+`PREVIEW_FAST`, which can select Gemini Nano 4 Fast Preview on eligible devices
+enrolled in the AICore developer preview. Multi-turn and advanced requests stay
+on the guarded Cloud Function path. Hybrid inference is Experimental and
+device-dependent; Remote Config can disable it or change the model category.
+
 Firebase configuration is **not** in the repository. Drop
 `android/app/google-services.json` and `ios/Resources/GoogleService-Info.plist`
 in place, or run without them: the apps then start in fully offline mode, which

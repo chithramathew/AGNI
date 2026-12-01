@@ -76,6 +76,8 @@ data class TutorResponse(
 @Serializable
 data class Flags(
     val aiEnabled: Boolean = true,
+    val aiHybridEnabled: Boolean = true,
+    val aiLocalModelCategory: String = "PREVIEW_FAST",
     val localMaxChars: Int = 2000,
     val cloudDailyBudget: Int = 40,
     val policyVersion: String = "2026-12-01",
@@ -120,6 +122,8 @@ class FirebaseServices(private val context: Context) {
         remoteConfig.setDefaultsAsync(
             mapOf(
                 "ai_enabled" to true,
+                "ai_hybrid_enabled" to true,
+                "ai_local_model_category" to "PREVIEW_FAST",
                 "ai_local_max_chars" to 2000L,
                 "ai_cloud_daily_budget" to 40L,
                 "policy_version" to "2026-12-01",
@@ -129,6 +133,8 @@ class FirebaseServices(private val context: Context) {
         remoteConfig.fetchAndActivate().await()
         Flags(
             aiEnabled = remoteConfig.getBoolean("ai_enabled"),
+            aiHybridEnabled = remoteConfig.getBoolean("ai_hybrid_enabled"),
+            aiLocalModelCategory = remoteConfig.getString("ai_local_model_category"),
             localMaxChars = remoteConfig.getLong("ai_local_max_chars").toInt(),
             cloudDailyBudget = remoteConfig.getLong("ai_cloud_daily_budget").toInt(),
             policyVersion = remoteConfig.getString("policy_version"),

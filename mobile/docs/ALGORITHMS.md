@@ -209,17 +209,16 @@ sets `verified`:
 | Local runtime that reports a live model handle (Gemini Nano via AICore, Foundation Models, Chrome Prompt API) | `on_device` | `true` | `local_model_ready` |
 | Our own Cloud Function calling a cloud model | `cloud` | `true` | `cloud_consent_granted` |
 | Local cache hit (bundled lesson answer) | `offline_cache` | `true` | `cached_answer` |
-| Firebase AI Logic `PREFER_ON_DEVICE` (SDK exposes no per-response serving location) | `on_device` | `false` | `serving_location_estimated` |
+| Firebase AI Logic Hybrid SDK response with `inferenceSource` | `on_device` or `cloud` | `true` | `local_model_ready` or `cloud_consent_granted` |
 
-The last row is the honest one: the request *asked* for on-device, but the SDK
-cannot prove it happened. The UI renders `EST` and telemetry records an estimate.
-
-`verified` is `true` only where the client can prove where inference happened:
-the local model handle ran, our own callable served the request, or the answer
-came from the local cache. The Firebase AI Logic SDK's `PREFER_ON_DEVICE` mode
-does **not** expose a per-response serving location; when that path is used the
-receipt carries `verified=false` with `reason=local_model_unavailable` and the
-UI renders `EST`. No receipt ever claims a route it cannot prove.
+The Android hybrid route trusts Firebase AI Logic's `inferenceSource`, which
+reports `ON_DEVICE` or `IN_CLOUD`. AGNI only enables `PREFER_ON_DEVICE` when the
+learner granted `cloud_ai` consent, is online, the feature flag is enabled and
+the session budget is nonzero. Without that consent the SDK is configured as
+`ONLY_ON_DEVICE`; a local failure then falls back to the bundled curriculum.
+Multi-turn chat and advanced requests continue through the consent-checked,
+rate-limited callable with bounded conversation context. The Chrome Prompt API
+may still report an estimate where the browser does not expose a serving source.
 
 ---
 

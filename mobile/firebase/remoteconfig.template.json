@@ -11,6 +11,14 @@
       "defaultValue": { "value": "true" },
       "description": "Master switch for the AI tutor. Turning it off leaves the offline library answers working."
     },
+    "ai_hybrid_enabled": {
+      "defaultValue": { "value": "true" },
+      "description": "Enables Android Firebase AI Logic on-device-first single-turn tutoring. Cloud fallback still requires explicit cloud_ai consent."
+    },
+    "ai_local_model_category": {
+      "defaultValue": { "value": "PREVIEW_FAST" },
+      "description": "Firebase AI Logic on-device model category. PREVIEW_FAST selects the latest eligible fast preview, such as Gemini Nano 4 Fast, on enrolled supported devices."
+    },
     "ai_local_max_chars": {
       "defaultValue": { "value": "2000" },
       "description": "Largest prompt routed to the on-device model; longer prompts fall through to the cloud."

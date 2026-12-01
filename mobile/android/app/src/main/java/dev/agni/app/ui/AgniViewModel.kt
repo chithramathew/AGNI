@@ -291,8 +291,15 @@ class AgniViewModel(private val app: AgniApplication) : ViewModel() {
         if (prompt.isEmpty() || state.sending) return
         viewModelScope.launch {
             _tutor.value = state.copy(input = "", sending = true)
+            val previousMessages = messages.value.takeLast(12)
+            val context = previousMessages.takeIf { it.isNotEmpty() }?.joinToString("\n") { message ->
+                "${message.role}: ${message.content}"
+            }?.takeLast(4_000)
             repo.appendMessage(state.sessionId, "user", prompt)
-            val answer: AiAnswer = ai.ask(prompt, state.mode, _consent.value)
+            // Hybrid/on-device generation is single-turn. Follow-ups use the
+            // cloud callable with bounded conversation context and require consent.
+            val effectiveMode = if (context != null) AiMode.CLOUD_ONLY else state.mode
+            val answer: AiAnswer = ai.ask(prompt, effectiveMode, _consent.value, context)
             repo.appendMessage(
                 sessionId = state.sessionId,
                 role = "assistant",
