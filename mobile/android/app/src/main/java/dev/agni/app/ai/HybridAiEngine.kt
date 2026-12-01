@@ -46,6 +46,7 @@ data class AiAnswer(
  * The prompt is redacted before it leaves the device on every path, and cloud
  * calls require the `cloud_ai` consent — the router refuses otherwise.
  */
+@OptIn(PublicPreviewAPI::class)
 class HybridAiEngine(
     private val repository: AgniRepository,
     private val firebase: FirebaseServices,
