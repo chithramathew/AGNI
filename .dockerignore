@@ -1,0 +1,17 @@
+.git
+.next
+**/node_modules
+**/build
+**/DerivedData
+.env*
+!.env.example
+**/*.db
+**/*.db-*
+**/*.pem
+**/*.p12
+**/google-services.json
+**/GoogleService-Info.plist
+android
+ios
+mobile
+coverage

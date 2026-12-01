@@ -1,7 +1,7 @@
 {
   "name": "agni",
   "version": "1.0.0",
-  "description": "AGNI \u2014 Open Source Learning Intelligence. Offline-first hybrid AI teaching & learning platform powered by Firebase AI Logic.",
+  "description": "AGNI — Open Source Learning Intelligence. Offline-first hybrid AI teaching & learning platform powered by Firebase AI Logic.",
   "private": true,
   "scripts": {
     "dev": "next dev -p 3000 2>&1 | tee dev.log",
@@ -16,7 +16,9 @@
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate dev",
     "db:reset": "prisma migrate reset",
-    "typecheck": "next typegen && tsc --noEmit"
+    "typecheck": "next typegen && tsc --noEmit",
+    "test": "node --test mobile/web/tests/*.test.mjs",
+    "test:coverage": "node --test --experimental-test-coverage mobile/web/tests/*.test.mjs"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",
@@ -104,5 +106,27 @@
     "lodash": "4.18.1",
     "lodash-es": "4.18.1",
     "source-map-js": "1.3.0"
+  },
+  "license": "MIT",
+  "author": "AGNI contributors",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/chithramathew/AGNI.git"
+  },
+  "bugs": {
+    "url": "https://github.com/chithramathew/AGNI/issues"
+  },
+  "homepage": "https://chithramathew.github.io/AGNI/",
+  "keywords": [
+    "offline-first",
+    "firebase",
+    "hybrid-ai",
+    "learning",
+    "pwa",
+    "nextjs",
+    "fsrs"
+  ],
+  "engines": {
+    "node": ">=24 <25"
   }
 }

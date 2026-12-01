@@ -36,6 +36,15 @@ jobs:
       - run: bun run db:push
       - run: bun run typecheck
       - run: bun run lint --max-warnings=0
+      - name: Shared PWA algorithm tests and coverage
+        run: |
+          set -o pipefail
+          bun run test:coverage | tee coverage-report.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: shared-core-coverage
+          path: coverage-report.txt
       - run: bun run build
       - name: Package SQLite web build
         run: |
