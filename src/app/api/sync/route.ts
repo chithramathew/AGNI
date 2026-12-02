@@ -26,6 +26,7 @@ const SyncBodySchema = z.object({
   accountId: z.string().min(1).max(128).optional(),
   deviceId: z.string().min(1).max(128),
   ops: z.array(SyncOpSchema).max(500),
+  cloudChatSyncConsent: z.boolean().optional().default(false),
   learner: z.object({
     name: z.string().max(120).optional(),
     readingLevel: z.string().max(64).optional(),
@@ -43,6 +44,7 @@ type TxClient = Prisma.TransactionClient;
 interface SyncPayload {
   deviceId: string;
   ops: OutboxOp[];
+  cloudChatSyncConsent?: boolean;
   learner?: {
     name?: string;
     readingLevel?: string;
@@ -143,7 +145,13 @@ export async function POST(request: NextRequest) {
     if (parsed.data.accountId && parsed.data.accountId !== uid) {
       return NextResponse.json({ error: "Sync session does not match the active account." }, { status: 403 });
     }
-    const rawBody = parsed.data as SyncPayload;
+    if (parsed.data.ops.some((op) => op.col === "chats") && !parsed.data.cloudChatSyncConsent) {
+      return NextResponse.json({ error: "Chat sync requires explicit learner consent." }, { status: 403 });
+    }
+    const rawBody: SyncPayload = {
+      ...parsed.data,
+      ops: parsed.data.ops as unknown as OutboxOp[],
+    };
     const body: SyncPayload = {
       ...rawBody,
       // Bind deviceId namespace to authenticated user UID to prevent cross-account access
@@ -258,6 +266,7 @@ export async function POST(request: NextRequest) {
       } else if (op.col === "chats") {
         if (!(await verifyDocOwnership(tx, "chats", op.docId, learner.id, body.deviceId))) { conflicts++; continue; }
         const c = op.payload as { role: string; content: string };
+        if (!["user", "assistant"].includes(c?.role) || typeof c?.content !== "string" || c.content.length > 16000) { conflicts++; continue; }
         await tx.chatMessage.upsert({
           where: { id: op.docId },
           create: {

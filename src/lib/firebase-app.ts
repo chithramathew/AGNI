@@ -19,15 +19,20 @@ import {
   getValue,
   type RemoteConfig,
 } from "firebase/remote-config";
+import webConfig from "./firebase-web-config.json";
 
 const FIREBASE_CONFIG = {
-  apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
-  authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN,
-  projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID,
-  appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID,
-  storageBucket: process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET,
-  messagingSenderId: process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID,
+  apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY || webConfig.apiKey,
+  authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN || webConfig.authDomain,
+  projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID || webConfig.projectId,
+  appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID || webConfig.appId,
+  storageBucket: process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET || webConfig.storageBucket,
+  messagingSenderId:
+    process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID || webConfig.messagingSenderId,
 };
+
+const RECAPTCHA_SITE_KEY =
+  process.env.NEXT_PUBLIC_RECAPTCHA_ENTERPRISE_SITE_KEY || webConfig.recaptchaSiteKey;
 
 export const firebaseConfigured = Boolean(
   FIREBASE_CONFIG.apiKey && FIREBASE_CONFIG.appId && FIREBASE_CONFIG.projectId,
@@ -51,8 +56,7 @@ export function getAppCheck(): AppCheck | null {
   if (!app) return null;
   if (appCheck) return appCheck;
 
-  const siteKey = process.env.NEXT_PUBLIC_RECAPTCHA_ENTERPRISE_SITE_KEY;
-  if (!siteKey) return null;
+  if (!RECAPTCHA_SITE_KEY) return null;
 
   // Firebase's official debug provider reads this global before initialization.
   // Register the generated token in Firebase Console > App Check > Debug tokens.
@@ -62,7 +66,7 @@ export function getAppCheck(): AppCheck | null {
   }
 
   appCheck = initializeAppCheck(app, {
-    provider: new ReCaptchaEnterpriseProvider(siteKey),
+    provider: new ReCaptchaEnterpriseProvider(RECAPTCHA_SITE_KEY),
     isTokenAutoRefreshEnabled: true,
   });
   return appCheck;
@@ -84,7 +88,7 @@ export function getAgnI(): AI | null {
   if (!app) return null;
   // App Check must be initialized before the AI Logic client is used.
   getAppCheck();
-  if (!ai) ai = getAI(app, { backend: new GoogleAIBackend() });
+  if (!ai) ai = getAI(app, { backend: new GoogleAIBackend(), useLimitedUseAppCheckTokens: true });
   return ai;
 }
 

@@ -2,7 +2,7 @@
 // The hybrid AI tutor already runs on-device when Gemini Nano is available; this SW
 // lets the app shell itself load offline so learning continues without a connection.
 
-const CACHE = "agni-v1";
+const CACHE = "agni-v2";
 const CORE = ["/", "/manifest.webmanifest", "/icon.svg", "/icon-maskable.svg"];
 
 self.addEventListener("install", (event) => {
