@@ -29,6 +29,8 @@ export function SettingsView() {
   const caps = useAgniStore((s) => s.onDeviceCaps);
   const setOnDeviceCaps = useAgniStore((s) => s.setOnDeviceCaps);
   const firebaseReady = useAgniStore((s) => s.firebaseReady);
+  const cloudChatSync = useAgniStore((s) => s.cloudChatSync);
+  const setCloudChatSync = useAgniStore((s) => s.setCloudChatSync);
 
   const [draft, setDraft] = React.useState(rc);
   const [saving, setSaving] = React.useState(false);
@@ -74,7 +76,7 @@ export function SettingsView() {
         probedAt: Date.now(),
       });
       toast.success(
-        c.available ? "Gemini Nano is available on-device!" : "No on-device model found.",
+        c.available ? "Local Gemma model is ready." : c.availability === "downloadable" ? "WebGPU is available; prepare Gemma from the AI Tutor." : "WebGPU is unavailable in this browser.",
         { description: `Availability: ${c.availability}` }
       );
     } catch {
@@ -119,11 +121,11 @@ export function SettingsView() {
             />
             <InfoRow
               label="Model"
-              value={caps.available ? "Gemini Nano (on-device)" : "Not installed"}
+              value={caps.available ? "Gemma 2 2B (WebLLM)" : "Not prepared"}
             />
             <InfoRow
               label="Runtime"
-              value="Firebase AI Logic (wraps Chrome built-in AI)"
+              value="WebLLM + WebGPU (local browser runtime)"
             />
             <InfoRow
               label="Probed at"
@@ -135,20 +137,30 @@ export function SettingsView() {
             />
           </div>
           <div className="rounded-md bg-muted/40 p-3 text-xs text-muted-foreground">
-            <p className="mb-1 font-medium text-foreground">How to enable on-device Gemini Nano:</p>
-            <ol className="list-decimal space-y-0.5 pl-4">
-              <li>Use <strong>Chrome Desktop 139+</strong> (Firebase AI Logic on the web needs SDK v12.5.0+ and Chrome 139+).</li>
-              <li>Enable <code className="rounded bg-background px-1">chrome://flags/#optimization-guide-on-device-model</code> and <code className="rounded bg-background px-1">#text-safety-backend</code>.</li>
-              <li>Download the Gemini Nano model components when prompted.</li>
-              <li>Re-probe here — AGNI will then route short prompts on-device.</li>
-            </ol>
+            <p className="mb-1 font-medium text-foreground">Prepare the local model:</p>
+            <p>Open AI Tutor and select “Prepare local Gemma.” The first download is large and requires WebGPU-capable hardware. Once cached, local-only answers do not send prompts to Firebase or AGNI cloud APIs.</p>
             <p className="mt-2 rounded bg-background/60 p-2 text-[11px]">
-              <strong className="text-foreground">Heads up:</strong> on-device inference
-              currently supports <strong>single-turn text generation</strong> only (not
-              multi-turn chat). AGNI flattens chat history into a single prompt for the
-              on-device path, so short Q&amp;A works locally; longer or complex prompts
-              fall back to the cloud model automatically.
+              <strong className="text-foreground">Model naming:</strong> WebLLM runs Google's open Gemma model locally. Gemini is a separate Google cloud model accessed through Firebase AI Logic.
             </p>
+          </div>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2 text-base">
+            <ShieldCheck className="h-4.5 w-4.5 text-primary" /> Privacy and sync consent
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-3">
+          <div className="flex items-center justify-between gap-4 rounded-lg border border-border/60 p-3">
+            <div>
+              <Label htmlFor="cloud-chat-sync">Sync chat history to my account</Label>
+              <p className="mt-1 max-w-xl text-xs text-muted-foreground">
+                Off by default. When enabled, AGNI uploads queued chat messages to your signed-in account for multi-device sync. This is separate from sending a prompt to cloud AI. Turning it off stops future chat uploads; it does not remove messages already synced.
+              </p>
+            </div>
+            <Switch id="cloud-chat-sync" checked={cloudChatSync} onCheckedChange={setCloudChatSync} />
           </div>
         </CardContent>
       </Card>
@@ -169,7 +181,7 @@ export function SettingsView() {
             <div>
               <Label className="cursor-pointer">On-device inference enabled</Label>
               <p className="text-xs text-muted-foreground">
-                Master switch for the Gemini Nano on-device path.
+                Allows local Gemma inference. Local-only mode never falls back to cloud.
               </p>
             </div>
             <Switch
@@ -190,7 +202,7 @@ export function SettingsView() {
                 }
               />
               <p className="text-[11px] text-muted-foreground">
-                Prompts longer than this go to the cloud.
+                Hybrid mode may send over-budget prompts to cloud; Local-only refuses them instead.
               </p>
             </div>
             <div className="space-y-1.5">
@@ -204,7 +216,7 @@ export function SettingsView() {
                 }
               />
               <p className="text-[11px] text-muted-foreground">
-                Documents longer than this use the cloud.
+                Applies only in a cloud-enabled AI mode; Local-only does not upload document text.
               </p>
             </div>
             <div className="space-y-1.5">

@@ -83,7 +83,7 @@ export async function flushToFirestore(ops: OutboxOp[], accountUid?: string | nu
         const payload = stripUndefined((op.payload as DocumentData) ?? {});
         batch.set(
           ref,
-          { ...payload, deviceId: payload.deviceId ?? null, ownerUid: uid, updatedAt: new Date() },
+          { ...payload, ...(op.col === "chats" ? { consentToCloudSync: true } : {}), deviceId: payload.deviceId ?? null, ownerUid: uid, updatedAt: new Date() },
           { merge: true },
         );
       }

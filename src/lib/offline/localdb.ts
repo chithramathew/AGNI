@@ -465,10 +465,10 @@ export function getOutbox(): OutboxOp[] {
 }
 
 /** Only ops that are due (backoff elapsed) and not dead-lettered. */
-export function takeOutboxBatch(limit = 50): OutboxOp[] {
+export function takeOutboxBatch(limit = 50, excludedCollections: string[] = []): OutboxOp[] {
   const now = Date.now();
   return getOutbox()
-    .filter((op) => !op.failed && (op.nextAttemptAt ?? 0) <= now)
+    .filter((op) => !op.failed && (op.nextAttemptAt ?? 0) <= now && !excludedCollections.includes(op.col))
     .slice(0, limit);
 }
 

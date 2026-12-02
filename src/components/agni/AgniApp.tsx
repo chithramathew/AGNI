@@ -9,6 +9,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import Image from "next/image";
 import { AnimatePresence, motion } from "framer-motion";
 import { useAgniStore, type AgniUser } from "@/lib/store";
@@ -17,7 +18,7 @@ import { useCollection, useMounted } from "@/lib/offline/hooks";
 import { getCachedBundle } from "@/lib/offline/localdb";
 import { AttemptDoc, ContentBundle, ProgressDoc, NoteDoc } from "@/lib/types";
 import { registerNavigator } from "@/lib/nav";
-import { firebaseConfigured } from "@/lib/firebase-app";
+import { firebaseConfigured, getAppCheck } from "@/lib/firebase-app";
 import { getOnDeviceCapabilities } from "@/lib/hybrid-ai";
 import { Onboarding } from "./Onboarding";
 import { AppShell } from "./AppShell";
@@ -47,6 +48,7 @@ import { SettingsView } from "./SettingsView";
 import { DoubtsView } from "./DoubtsView";
 import { LeaderboardView } from "./LeaderboardView";
 import { SearchView } from "./SearchView";
+import { pathForView, viewFromPath } from "@/lib/view-routes";
 
 export type View =
   | { t: "dashboard" }
@@ -73,14 +75,18 @@ export type View =
   | { t: "sync" }
   | { t: "settings" };
 
-export function AgniApp() {
+export function AgniApp({ initialPath = "/" }: { initialPath?: string }) {
+  const router = useRouter();
   const { onboarded } = useAgniStore();
   const user = useAgniStore((s) => s.user);
   const setUser = useAgniStore((s) => s.setUser);
   const guestMode = useAgniStore((s) => s.guestMode);
   const hydrated = useAgniStore((s) => s.hydrated);
   const mounted = useMounted();
-  const [view, setView] = useState<View>({ t: "dashboard" });
+  const [view, setView] = useState<View>(() => {
+    const pathname = typeof window === "undefined" ? initialPath : window.location.pathname;
+    return viewFromPath(pathname) ?? { t: "dashboard" };
+  });
   const [history, setHistory] = useState<View[]>([]);
   const [authBootstrapped, setAuthBootstrapped] = useState(false);
   // hydrate from the offline cache instantly (SSR-safe: null on the server)
@@ -88,6 +94,24 @@ export function AgniApp() {
     getCachedBundle<ContentBundle>(),
   );
   const [bootError, setBootError] = useState<string | null>(null);
+
+  // Initialize reCAPTCHA Enterprise App Check before Firebase products can
+  // issue requests from this browser session.
+  useEffect(() => {
+    if (firebaseConfigured) getAppCheck();
+  }, []);
+
+  useEffect(() => {
+    const syncViewFromUrl = () => {
+      const next = viewFromPath(window.location.pathname);
+      if (next) {
+        setHistory([]);
+        setView(next);
+      }
+    };
+    window.addEventListener("popstate", syncViewFromUrl);
+    return () => window.removeEventListener("popstate", syncViewFromUrl);
+  }, []);
 
   // refresh the catalog from the cloud in the background (never blocks UI)
   useEffect(() => {
@@ -150,7 +174,11 @@ export function AgniApp() {
   const navigate = (next: View) => {
     setHistory((h) => [view, ...h].slice(0, 20));
     setView(next);
-    if (typeof window !== "undefined") window.scrollTo({ top: 0 });
+    if (typeof window !== "undefined") {
+      const path = pathForView(next);
+      if (window.location.pathname !== path) router.push(path, { scroll: false });
+      window.scrollTo({ top: 0 });
+    }
   };
 
   // expose the router to ported views (see lib/nav.ts)
@@ -164,8 +192,11 @@ export function AgniApp() {
     if (prev) {
       setView(prev);
       setHistory(rest);
+      router.push(pathForView(prev), { scroll: false });
     } else {
-      setView({ t: "dashboard" });
+      const dashboard: View = { t: "dashboard" };
+      setView(dashboard);
+      router.push(pathForView(dashboard), { scroll: false });
     }
   };
 

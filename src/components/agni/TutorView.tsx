@@ -34,7 +34,8 @@ import { syncEngine } from "@/lib/offline/sync";
 import { useCollection, useSyncStatus } from "@/lib/offline/hooks";
 import { useAgniStore } from "@/lib/store";
 import { GRADE_BANDS, READING_LEVELS, TEACHING_STYLES, TONES, buildTutorSystemPrompt } from "@/lib/ai/education";
-import { hybridGenerate, logUsage } from "@/lib/hybrid-ai";
+import { getOnDeviceCapabilities, hybridGenerate, logUsage } from "@/lib/hybrid-ai";
+import { LOCAL_MODEL_DOWNLOAD_NOTE, prepareLocalGemmaModel } from "@/lib/webllm-local";
 import { getRemoteConfig, getAppCheckToken } from "@/lib/remote-config";
 import { ChatDoc, ContentBundle, TutorPrefs } from "@/lib/types";
 import { Markdown } from "./Markdown";
@@ -50,12 +51,14 @@ export function TutorView({
   lessonId?: string;
   navigate: (v: View) => void;
 }) {
-  const { prefs, setPrefs, name } = useAgniStore();
+  const { prefs, setPrefs, name, aiMode } = useAgniStore();
   const sync = useSyncStatus();
   const [input, setInput] = useState("");
   const [thinking, setThinking] = useState(false);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [engineNote, setEngineNote] = useState<string | null>(null);
+  const [modelProgress, setModelProgress] = useState<number | null>(null);
+  const [modelSetupError, setModelSetupError] = useState<string | null>(null);
   const [onDeviceAvail, setOnDeviceAvail] = useState<
     "available" | "downloadable" | "downloading" | "unavailable" | "checking"
   >("checking");
@@ -91,7 +94,7 @@ I adapt to *your* reading level, grade band, teaching style and tone (tune me wi
 **3.** Work through an example
 **4.** Plan your revision
 
-Offline? I'll answer from your cached lessons — the fire stays lit. 🔥`,
+Local-only keeps prompts on this device. Prepare Gemma once while online, then it can answer offline. 🔥`,
       createdAt: Date.now(),
       offline: true,
     });
@@ -126,7 +129,7 @@ Offline? I'll answer from your cached lessons — the fire stays lit. 🔥`,
     void userMsg;
 
     // ── offline fallback tutor: retrieval over cached lessons ──
-    if (!sync.online) {
+    if (!sync.online && aiMode !== "local") {
       setTimeout(() => {
         const words = text.toLowerCase().split(/\W+/).filter((w) => w.length > 3);
         let best: { title: string; excerpt: string; id: string; score: number } | null = null;
@@ -162,8 +165,10 @@ Offline? I'll answer from your cached lessons — the fire stays lit. 🔥`,
         .map((m) => ({ role: m.role, content: m.content }));
       const system = buildTutorSystemPrompt(prefs, lesson ? { title: lesson.title, content: lesson.content } : null);
 
-      const rc = await getRemoteConfig();
-      const appCheckToken = await getAppCheckToken();
+      const rc = aiMode === "local"
+        ? useAgniStore.getState().remoteConfig
+        : await getRemoteConfig();
+      const appCheckToken = aiMode === "local" ? undefined : await getAppCheckToken();
       const result = await hybridGenerate({
         messages: [
           { role: "system", content: system },
@@ -334,9 +339,40 @@ Offline? I'll answer from your cached lessons — the fire stays lit. 🔥`,
         )}
       </div>
 
-      <div className="pb-2">
+      <div className="pb-2 flex flex-wrap items-center gap-2">
         <OnDeviceStatusPill availability={onDeviceAvail} className="text-[10px]" />
+        {onDeviceAvail === "downloadable" && (
+          <Button
+            variant="outline"
+            size="sm"
+            className="h-7 text-[10px]"
+            disabled={modelProgress !== null}
+            onClick={() => {
+              setModelProgress(0);
+              setEngineNote("Preparing local Gemma…");
+              void prepareLocalGemmaModel((progress, message) => {
+                setModelProgress(Math.round(progress * 100));
+                setEngineNote(message || `Downloading local model · ${Math.round(progress * 100)}%`);
+              }).then(async () => {
+                setOnDeviceAvail("available");
+                setModelProgress(null);
+                setEngineNote(null);
+              }).catch((error: unknown) => {
+                setModelProgress(null);
+                setEngineNote(null);
+                setOnDeviceAvail("downloadable");
+                setModelSetupError(error instanceof Error ? error.message : "Local model setup failed.");
+              });
+            }}
+          >
+            {modelProgress === null ? "Prepare local Gemma" : `Preparing ${modelProgress}%`}
+          </Button>
+        )}
       </div>
+      {onDeviceAvail === "downloadable" && (
+        <p className="-mt-1 mb-2 text-[10px] text-muted-foreground">{LOCAL_MODEL_DOWNLOAD_NOTE}</p>
+      )}
+      {modelSetupError && <p role="alert" className="mb-2 text-xs text-destructive">{modelSetupError}</p>}
 
       {!sync.online && (
         <div className="mb-2 rounded-xl bg-amber-500/10 border border-amber-500/30 px-3.5 py-2 text-xs font-semibold text-amber-600 dark:text-amber-400 flex items-center gap-2">
@@ -483,7 +519,7 @@ Offline? I'll answer from your cached lessons — the fire stays lit. 🔥`,
           </CardContent>
         </Card>
         <p className="text-[10px] text-muted-foreground mt-1.5 px-1">
-          Chats are saved on-device and replayed to the cloud outbox-style.
+          Chats stay on this device by default. Cloud AI is used only when you choose Hybrid, Cloud-first, or Cloud mode.
         </p>
       </div>
     </div>
