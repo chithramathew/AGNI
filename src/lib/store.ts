@@ -51,6 +51,8 @@ interface AgniState {
   lastLessonId: string | null;
   /** Studio AI routing mode (Local only / Hybrid / Cloud first / Cloud). */
   aiMode: AIMode;
+  /** Explicit user opt-in before tutor chat history can sync to cloud storage. */
+  cloudChatSync: boolean;
   /** Explicit user opt-in for grounded cloud funding research. */
   fundingOptIn: boolean;
   /** Guest mode: use AGNI with the offline-first device identity only. */
@@ -74,6 +76,7 @@ interface AgniState {
   markActivity: () => void;
   setLastLesson: (id: string | null) => void;
   setAiMode: (m: AIMode) => void;
+  setCloudChatSync: (v: boolean) => void;
   setFundingOptIn: (v: boolean) => void;
   setGuestMode: (v: boolean) => void;
   setUser: (u: AgniUser | null) => Promise<void>;
@@ -112,6 +115,7 @@ export const useAgniStore = create<AgniState>()(
       streakDates: [],
       lastLessonId: null,
       aiMode: "hybrid",
+      cloudChatSync: false,
       fundingOptIn: false,
       guestMode: false,
 
@@ -136,6 +140,7 @@ export const useAgniStore = create<AgniState>()(
         }),
       setLastLesson: (id) => set({ lastLessonId: id }),
       setAiMode: (m) => set({ aiMode: m }),
+      setCloudChatSync: (v) => set({ cloudChatSync: v }),
       setFundingOptIn: (v) => set({ fundingOptIn: v }),
       setGuestMode: (v) => set({ guestMode: v }),
       setUser: async (u) => {
@@ -167,6 +172,7 @@ export const useAgniStore = create<AgniState>()(
         streakDates: s.streakDates,
         lastLessonId: s.lastLessonId,
         aiMode: s.aiMode,
+        cloudChatSync: s.cloudChatSync,
         fundingOptIn: s.fundingOptIn,
         guestMode: s.guestMode,
       }),

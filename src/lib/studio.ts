@@ -95,7 +95,7 @@ export const AI_MODES: {
   {
     key: "hybrid",
     label: "Hybrid",
-    blurb: "Short prompts run on-device when the model is available; anything else goes to the cloud.",
+    blurb: "Gemma runs on-device first. If unavailable, the opted-in request may go to Firebase AI Logic or the AGNI cloud service.",
     cloudByDesign: true,
   },
   {

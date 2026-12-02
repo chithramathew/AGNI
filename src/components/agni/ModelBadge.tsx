@@ -47,8 +47,8 @@ export function ModelBadge({
       title={
         onDevice
           ? estimated
-            ? `Estimated on-device serving (${modelName ?? "Gemini Nano"}) — the SDK does not expose a per-response serving-path indicator, so this attribution is an estimate, not a verified route receipt.`
-            : `Answered on-device by ${modelName ?? "Gemini Nano"} — private, no network needed`
+            ? `Estimated on-device serving (${modelName ?? "Gemma (WebLLM)"}) — the SDK does not expose a per-response serving-path indicator, so this attribution is an estimate, not a verified route receipt.`
+            : `Answered on-device by ${modelName ?? "Gemma (WebLLM)"} — private, no network needed`
           : demoFallback
             ? `Answered by the server cloud fallback (${modelName ?? "cloud-fallback"}) — NOT Firebase AI Logic. Configure NEXT_PUBLIC_FIREBASE_* env to use the real path.`
             : `Answered by the cloud model (${modelName ?? "gemini-cloud"})`

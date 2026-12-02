@@ -148,7 +148,8 @@ class SyncEngine {
     const account = useAgniStore.getState().user;
     if (!account) return { applied: 0, failed: 0, conflicts: 0 };
     const scope = accountScopeVersion();
-    const batch = takeOutboxBatch();
+    const allowChatSync = useAgniStore.getState().cloudChatSync;
+    const batch = takeOutboxBatch(50, allowChatSync ? [] : ["chats"]);
     if (batch.length === 0) {
       setMeta("lastSyncAt", Date.now());
       return { applied: 0, failed: 0, conflicts: 0 };
@@ -165,7 +166,7 @@ class SyncEngine {
         const res = await fetch("/api/sync", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ accountId: account.id, deviceId: this.deviceId, ops: batch }),
+          body: JSON.stringify({ accountId: account.id, deviceId: this.deviceId, ops: batch, cloudChatSyncConsent: allowChatSync }),
         });
         if (!res.ok) throw new Error(`sync failed: ${res.status}`);
         data = (await res.json()) as SyncResponse;

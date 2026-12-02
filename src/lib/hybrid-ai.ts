@@ -23,6 +23,8 @@ import {
   type GenerativeModel,
 } from "firebase/ai";
 import { getAgnI, firebaseConfigured } from "@/lib/firebase-app";
+import { answerWithLocalGemma, isLocalModelReady, supportsLocalWebGPU } from "@/lib/webllm-local";
+import { useAgniStore } from "@/lib/store";
 
 export type ModelSource = "on-device" | "cloud";
 
@@ -68,7 +70,7 @@ export interface HybridResult {
  *    these as estimates, never as authoritative route proof.
  */
 export interface RouteReceipt {
-  route: "firebase-ai-logic" | "chrome-prompt-api" | "demo-fallback";
+  route: "firebase-ai-logic" | "webllm-gemma" | "chrome-prompt-api" | "demo-fallback";
   requestedMode: string;
   servedOnDevice: boolean;
   verified: boolean;
@@ -103,8 +105,8 @@ export interface HybridChatMessage {
 /** The maximum prompt size we trust to the on-device model (keeps it fast & private). */
 export const ON_DEVICE_CHAR_BUDGET = 4000;
 
-/** The on-device model name Firebase AI Logic uses (Gemini Nano). */
-const ON_DEVICE_MODEL = "gemini-nano-4";
+/** The explicit local browser model used by WebLLM. */
+const ON_DEVICE_MODEL = "Gemma 2 2B (WebLLM)";
 /** The cloud model behind Firebase AI Logic (configurable via env). */
 const FIREBASE_CLOUD_MODEL =
   process.env.NEXT_PUBLIC_FIREBASE_CLOUD_MODEL ?? "gemini-4-hydrogen";
@@ -134,7 +136,7 @@ function getFirebaseModel(
     mode === "on-device"
       ? InferenceMode.ONLY_ON_DEVICE
       : mode === "cloud"
-      ? InferenceMode.PREFER_IN_CLOUD
+      ? InferenceMode.ONLY_IN_CLOUD
       : InferenceMode.PREFER_ON_DEVICE;
   return getGenerativeModel(ai, {
     mode: inferenceMode,
@@ -202,49 +204,14 @@ async function runFirebase(opts: {
   }
 }
 
-/** Minimal type shim for Chrome's `LanguageModel` (built-in AI Prompt API). */
-interface LanguageModelSession {
-  prompt: (input: string, options?: { temperature?: number }) => Promise<string>;
-  destroy?: () => void;
-}
-
-interface LanguageModelNamespace {
-  availability: () => Promise<OnDeviceAvailability>;
-  create: (options?: {
-    systemPrompt?: string;
-    temperature?: number;
-    topK?: number;
-    initialPrompts?: Array<{ role: string; content: string }>;
-  }) => Promise<LanguageModelSession>;
-}
-
-function getLanguageModel(): LanguageModelNamespace | null {
-  if (typeof window === "undefined") return null;
-  // Chrome exposes built-in AI under `LanguageModel` (stable) or `ai.languageModel` (origin trial)
-  const w = window as unknown as {
-    LanguageModel?: LanguageModelNamespace;
-    ai?: { languageModel?: LanguageModelNamespace };
-  };
-  return w.LanguageModel ?? w.ai?.languageModel ?? null;
-}
-
 /** Probe whether an on-device model is ready right now. */
 export async function getOnDeviceCapabilities(): Promise<ModelCapabilities> {
-  const lm = getLanguageModel();
-  if (!lm) {
-    return { available: false, availability: "unavailable", defaultTemperature: 0.8, defaultTopK: 3 };
-  }
-  try {
-    const availability = await lm.availability();
-    return {
-      available: availability === "available",
-      availability,
-      defaultTemperature: 0.8,
-      defaultTopK: 3,
-    };
-  } catch {
-    return { available: false, availability: "unavailable", defaultTemperature: 0.8, defaultTopK: 3 };
-  }
+  const availability = isLocalModelReady()
+    ? "available"
+    : supportsLocalWebGPU()
+      ? "downloadable"
+      : "unavailable";
+  return { available: availability === "available", availability, defaultTemperature: 0.6, defaultTopK: 3 };
 }
 
 /** Heuristic: should this prompt run on-device? */
@@ -256,7 +223,7 @@ export function shouldRunOnDevice(
   if (!remoteConfig.onDeviceEnabled) {
     return { onDevice: false, reason: "On-device inference disabled by Remote Config" };
   }
-  if (!caps.available) {
+  if (caps.availability === "unavailable") {
     return {
       onDevice: false,
       reason:
@@ -274,30 +241,12 @@ export function shouldRunOnDevice(
   return { onDevice: true };
 }
 
-/** Run a prompt fully on-device (Gemini Nano via Chrome built-in AI). */
+/** Run a prompt fully on-device via WebLLM and the Gemma open model. */
 async function runOnDevice(
   messages: HybridChatMessage[],
   temperature: number,
 ): Promise<string> {
-  const lm = getLanguageModel();
-  if (!lm) throw new Error("On-device model unavailable");
-  const systemPrompt =
-    messages.find((m) => m.role === "system")?.content ??
-    "You are AGNI, a friendly, concise tutor. Explain simply with examples.";
-  const session = await lm.create({ systemPrompt, temperature });
-  try {
-    const turns = messages.filter((m) => m.role !== "system");
-    const transcript = turns
-      .slice(0, -1)
-      .map((m) => `${m.role === "user" ? "Learner" : "Tutor"}: ${m.content}`)
-      .join("\n");
-    const finalUser = turns[turns.length - 1]?.content ?? "";
-    const prompt = transcript ? `${transcript}\nLearner: ${finalUser}\nTutor:` : finalUser;
-    const out = await session.prompt(prompt, { temperature });
-    return out.trim();
-  } finally {
-    session.destroy?.();
-  }
+  return answerWithLocalGemma(messages, temperature);
 }
 
 /** Cloud fallback — hits our /api/ai routes which call Firebase AI Logic / Gemini. */
@@ -341,10 +290,14 @@ async function runCloudFull(
   messages: HybridChatMessage[],
   endpoint: string,
   body: Record<string, unknown>,
+  appCheckToken?: string,
 ): Promise<Record<string, unknown>> {
   const res = await fetch(endpoint, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: {
+      "Content-Type": "application/json",
+      ...(appCheckToken ? { "x-app-check": appCheckToken } : {}),
+    },
     body: JSON.stringify({ messages, ...body }),
   });
   if (!res.ok) {
@@ -372,6 +325,7 @@ export async function generateWithMode(opts: {
   cloudBody?: Record<string, unknown>;
   temperature?: number;
   deviceId?: string;
+  appCheckToken?: string;
 }): Promise<ModeOutcome> {
   const { mode } = opts;
   const promptText = opts.messages.map((m) => m.content).join("\n");
@@ -384,12 +338,12 @@ export async function generateWithMode(opts: {
     return {
       text,
       source: "on-device",
-      modelName: "gemini-nano (on-device)",
+      modelName: ON_DEVICE_MODEL,
       latencyMs,
       inputChars: promptText.length,
       outputChars: text.length,
       // Chrome Prompt API is local by construction — fully verified receipt.
-      receipt: makeReceipt("chrome-prompt-api", "local", true, true, latencyMs, text.length),
+      receipt: makeReceipt("webllm-gemma", "local", true, true, latencyMs, text.length),
     };
   };
 
@@ -427,7 +381,7 @@ export async function generateWithMode(opts: {
       temperature: opts.temperature,
       deviceId: opts.deviceId,
       ...(opts.cloudBody ?? {}),
-    });
+    }, opts.appCheckToken);
     const text = String(data.reply ?? data.content ?? data.markdown ?? "");
     const latencyMs = Math.round(performance.now() - start);
     return {
@@ -495,30 +449,19 @@ export async function generateWithMode(opts: {
     }
   }
 
-  // ── Hybrid (default): Firebase AI Logic PREFER_ON_DEVICE first, then the
-  // direct on-device engine, then the cloud endpoint ──
-  const fbStart = performance.now();
-  const fb = await runFirebase({
-    messages: opts.messages,
-    temperature: opts.temperature ?? 0.7,
-    mode: "hybrid",
-    remoteConfig: opts.remoteConfig,
-  });
-  if (fb) {
-    return { ok: true, result: fbToResult(fb, promptText.length, fbStart) };
-  }
-
+  // ── Hybrid: try the prepared local Gemma model first, then use the cloud
+  // only because the learner explicitly selected Hybrid mode. ──
   const decision = shouldRunOnDevice(promptText, caps, opts.remoteConfig);
   if (decision.onDevice) {
     try {
       return { ok: true, result: await tryOnDevice() };
     } catch (err) {
-      const reason = `On-device failed: ${(err as Error).message}; fell back to cloud`;
+      const reason = `Local Gemma unavailable (${(err as Error).message}); using cloud because Hybrid mode is enabled`;
       try {
         const result = await tryCloud();
         return { ok: true, result: { ...result, fallbackReason: reason } };
       } catch (err2) {
-        return { ok: false, refused: `Both engines failed — on-device: ${(err as Error).message}; cloud: ${(err2 as Error).message}` };
+        return { ok: false, refused: `Local inference failed (${(err as Error).message}) and cloud inference failed (${(err2 as Error).message}).` };
       }
     }
   }
@@ -528,7 +471,7 @@ export async function generateWithMode(opts: {
   } catch (err) {
     return {
       ok: false,
-      refused: `Cloud model unreachable (${(err as Error).message}) and on-device is ${caps.availability}. Hybrid mode needs at least one engine — try again when online, or enable an on-device model.`,
+      refused: `Cloud model unreachable (${(err as Error).message}) and on-device is ${caps.availability}. Hybrid mode needs at least one engine — prepare the local model or try again when online.`,
     };
   }
 }
@@ -577,91 +520,22 @@ export async function hybridGenerate(opts: {
   appCheckToken?: string;
   onSource?: (source: ModelSource, reason?: string) => void;
 }): Promise<HybridResult> {
-  const start = performance.now();
-  const promptText = opts.messages.map((m) => m.content).join("\n");
-  const inputChars = promptText.length;
-
-  // ── Tier 1: Firebase AI Logic (PREFER_ON_DEVICE) — the flagship path ──
-  const fb = await runFirebase({
+  // All browser AI surfaces follow the same persisted privacy choice. New
+  // installs default to local-only; cloud use requires a deliberate mode change.
+  const mode = useAgniStore.getState().aiMode;
+  const outcome = await generateWithMode({
+    mode,
     messages: opts.messages,
-    temperature: opts.temperature ?? 0.7,
-    mode: "hybrid",
+    cloudEndpoint: opts.cloudEndpoint,
     remoteConfig: opts.remoteConfig,
-  });
-  if (fb) {
-    opts.onSource?.(fb.source);
-    return fbToResult(fb, inputChars, start);
-  }
-
-  const caps = await getOnDeviceCapabilities();
-  const decision = shouldRunOnDevice(promptText, caps, opts.remoteConfig);
-
-  // try on-device
-  if (decision.onDevice) {
-    try {
-      opts.onSource?.("on-device");
-      const text = await runOnDevice(opts.messages, opts.temperature ?? 0.7);
-      const latencyMs = Math.round(performance.now() - start);
-      return {
-        text,
-        source: "on-device",
-        modelName: "gemini-nano (on-device)",
-        latencyMs,
-        inputChars,
-        outputChars: text.length,
-        // Chrome Prompt API is local by construction — fully verified receipt.
-        receipt: makeReceipt("chrome-prompt-api", "hybrid", true, true, latencyMs, text.length),
-      };
-    } catch (err) {
-      // on-device failed → graceful fallback to cloud (the heart of hybrid AI)
-      const reason = `On-device failed: ${(err as Error).message}; fell back to cloud`;
-      opts.onSource?.("cloud", reason);
-      const text = await runCloud(opts.messages, opts.cloudEndpoint, {
-        temperature: opts.temperature,
-        topic: opts.topic,
-        deviceId: opts.deviceId,
-        signal: opts.signal,
-        appCheckToken: opts.appCheckToken,
-      });
-      const latencyMs = Math.round(performance.now() - start);
-      return {
-        text,
-        source: "cloud",
-        modelName: "gemini-cloud-fallback",
-        latencyMs,
-        inputChars,
-        outputChars: text.length,
-        fallbackReason: reason,
-        demoFallback: true,
-        receipt: makeReceipt("demo-fallback", "hybrid", false, true, latencyMs, text.length),
-      };
-    }
-  }
-
-  // straight to cloud
-  opts.onSource?.("cloud", decision.reason);
-  const text = await runCloud(opts.messages, opts.cloudEndpoint, {
+    cloudBody: { topic: opts.topic, feature: opts.feature },
     temperature: opts.temperature,
-    topic: opts.topic,
     deviceId: opts.deviceId,
-    signal: opts.signal,
     appCheckToken: opts.appCheckToken,
   });
-  const latencyMs = Math.round(performance.now() - start);
-  return {
-    text,
-    source: "cloud",
-    modelName: "gemini-cloud-fallback",
-    latencyMs,
-    inputChars,
-    outputChars: text.length,
-    fallbackReason: decision.reason ??
-      (firebaseConfigured
-        ? undefined
-        : "Firebase not configured (no NEXT_PUBLIC_FIREBASE_* env); using demo fallback"),
-    demoFallback: true,
-    receipt: makeReceipt("demo-fallback", "hybrid", false, true, latencyMs, text.length),
-  };
+  if (!outcome.ok) throw new Error(outcome.refused);
+  opts.onSource?.(outcome.result.source, outcome.result.fallbackReason);
+  return outcome.result;
 }
 
 /** Log usage so the dashboard can show the on-device vs cloud split. */
