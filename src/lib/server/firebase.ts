@@ -4,6 +4,8 @@
 
 import { createPublicKey, verify as cryptoVerify } from "crypto";
 import { db } from "@/lib/db";
+import webConfig from "@/lib/firebase-web-config.json";
+import { matchesAppCheckProject } from "@/lib/server/app-check-claims";
 
 const APP_CHECK_JWKS_URL = "https://firebaseappcheck.googleapis.com/v1/jwks";
 let jwksCache: { keys: Array<Record<string, unknown>>; fetchedAt: number } | null = null;
@@ -46,15 +48,9 @@ export async function verifyAppCheckToken(token: string | null | undefined): Pro
     const claims = b64urlToJson<{ iss?: string; aud?: string[]; exp?: number; sub?: string }>(parts[1]);
     if (header.alg !== "RS256" || !header.kid) return false;
     if (!claims.exp || claims.exp * 1000 < Date.now()) return false;
-    if (!claims.iss || !claims.iss.startsWith("https://firebaseappcheck.googleapis.com/")) return false;
-
-    const projectId = process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID;
-    if (projectId && Array.isArray(claims.aud)) {
-      const matchesProject = claims.aud.some(
-        (a) => a === `projects/${projectId}` || a.startsWith("projects/"),
-      );
-      if (!matchesProject) return false;
-    }
+    const projectNumber = process.env.NEXT_PUBLIC_FIREBASE_PROJECT_NUMBER || webConfig.projectNumber;
+    if (!matchesAppCheckProject(claims, projectNumber)) return false;
+    if (typeof claims.sub !== "string" || !claims.sub) return false;
 
     const keys = await getAppCheckJwks();
     const jwk = keys.find((k) => k.kid === header.kid);

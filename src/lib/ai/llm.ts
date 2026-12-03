@@ -1,48 +1,44 @@
-// AGNI — server-side Gemini REST helper (replaces legacy Firebase AI Logic / Gemini).
-// Primary AI inference runs client-side via Firebase AI Logic (firebase/ai).
+// AGNI — server-side Gemini helper using Genkit.
+// Primary hybrid inference remains client-side via Firebase AI Logic (firebase/ai).
+
+import { googleAI } from "@genkit-ai/google-genai";
+import { genkit } from "genkit";
+import { getGeminiCredential } from "@/lib/ai/oci-secret";
 
 export interface LLMMessage {
   role: "user" | "assistant";
   content: string;
 }
 
-const DEFAULT_CLOUD_MODEL = process.env.NEXT_PUBLIC_FIREBASE_CLOUD_MODEL || "gemini-4-hydrogen";
+const DEFAULT_CLOUD_MODEL = process.env.AGNI_GENKIT_MODEL || "googleai/gemini-flash-latest";
+let genkitInstance: ReturnType<typeof genkit> | undefined;
+let genkitCredentialGeneration: string | undefined;
 
-/** Chat completion via Gemini Developer API with retry + empty-response guard. */
+async function getGenkit() {
+  const { apiKey, generation } = await getGeminiCredential();
+  if (!genkitInstance || genkitCredentialGeneration !== generation) {
+    genkitCredentialGeneration = generation;
+    genkitInstance = genkit({ plugins: [googleAI({ apiKey })] });
+  }
+  return genkitInstance;
+}
+
+/** Chat completion via Genkit's Google GenAI plugin with retry + empty-response guard. */
 export async function llmChat(
   messages: LLMMessage[],
   opts: { retries?: number; temperature?: number; model?: string } = {},
 ): Promise<string> {
-  const apiKey = process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY;
-  if (!apiKey) {
-    throw new Error("Server cloud fallback is not configured (set GEMINI_API_KEY or use client Firebase AI Logic).");
-  }
-
   const { retries = 2, temperature = 0.4, model = DEFAULT_CLOUD_MODEL } = opts;
-  const contents = messages.map((m) => ({
-    role: m.role === "assistant" ? "model" : "user",
-    parts: [{ text: m.content }],
-  }));
+  const prompt = messages
+    .map((message) => `${message.role === "assistant" ? "AGNI" : "Learner"}:\n${message.content}`)
+    .join("\n\n");
+  const ai = await getGenkit();
 
   let lastError: unknown = null;
   for (let attempt = 0; attempt <= retries; attempt++) {
     try {
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
-      const res = await fetch(url, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          contents,
-          generationConfig: { temperature },
-        }),
-      });
-      if (!res.ok) {
-        throw new Error(`Gemini API HTTP ${res.status}`);
-      }
-      const data = (await res.json()) as {
-        candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
-      };
-      const content = data.candidates?.[0]?.content?.parts?.map((p) => p.text ?? "").join("").trim();
+      const result = await ai.generate({ model, prompt, config: { temperature } });
+      const content = result.text.trim();
       if (!content) throw new Error("Empty AI response");
       return content;
     } catch (error) {

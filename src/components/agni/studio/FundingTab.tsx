@@ -26,7 +26,7 @@ import { cn } from "@/lib/utils";
 import { useCollection, useSyncStatus } from "@/lib/offline/hooks";
 import { collection, uuid } from "@/lib/offline/localdb";
 import { syncEngine } from "@/lib/offline/sync";
-import { getRemoteConfig, setRemoteConfigKey } from "@/lib/remote-config";
+import { getAppCheckToken, getRemoteConfig, setRemoteConfigKey } from "@/lib/remote-config";
 import { buildSubmission, modeLabel, RouteReceipt, StudioDraft, StudioProject } from "@/lib/studio";
 import { useAgniStore } from "@/lib/store";
 import { Markdown } from "../Markdown";
@@ -133,10 +133,11 @@ export function FundingTab({
     try {
       const context = selected ? buildSubmission(selected).text : "";
       const redactions = selected ? buildSubmission(selected).redactions : 0;
+      const appCheckToken = await getAppCheckToken();
 
       const res = await fetch("/api/studio/funding", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", ...(appCheckToken ? { "x-app-check": appCheckToken } : {}) },
         body: JSON.stringify({
           consent: true,
           deviceId: syncEngine.deviceId,

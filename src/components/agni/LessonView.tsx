@@ -23,6 +23,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { collection } from "@/lib/offline/localdb";
+import { getAppCheckToken } from "@/lib/remote-config";
 import { syncEngine } from "@/lib/offline/sync";
 import { useAgniStore } from "@/lib/store";
 import {
@@ -104,9 +105,10 @@ export function LessonView({
   const generateNotes = async () => {
     setGenerating("notes");
     try {
+      const appCheckToken = await getAppCheckToken();
       const res = await fetch("/api/ai/notes", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", ...(appCheckToken ? { "x-app-check": appCheckToken } : {}) },
         body: JSON.stringify({
           lesson: { title: lesson!.title, content: lesson!.content },
           prefs,
@@ -139,9 +141,10 @@ export function LessonView({
   const generateQuiz = async () => {
     setGenerating("quiz");
     try {
+      const appCheckToken = await getAppCheckToken();
       const res = await fetch("/api/ai/quiz", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", ...(appCheckToken ? { "x-app-check": appCheckToken } : {}) },
         body: JSON.stringify({
           lesson: { title: lesson!.title, content: lesson!.content },
           count: 5,

@@ -51,7 +51,7 @@ interface AgniState {
   lastLessonId: string | null;
   /** Studio AI routing mode (Local only / Hybrid / Cloud first / Cloud). */
   aiMode: AIMode;
-  /** Explicit user opt-in before tutor chat history can sync to cloud storage. */
+  /** Explicit user opt-in before chat history can sync to cloud storage. */
   cloudChatSync: boolean;
   /** Explicit user opt-in for grounded cloud funding research. */
   fundingOptIn: boolean;
@@ -114,7 +114,7 @@ export const useAgniStore = create<AgniState>()(
       prefs: DEFAULT_PREFS,
       streakDates: [],
       lastLessonId: null,
-      aiMode: "hybrid",
+      aiMode: "local",
       cloudChatSync: false,
       fundingOptIn: false,
       guestMode: false,

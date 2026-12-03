@@ -3,6 +3,7 @@ node_modules/
 out/
 build/
 coverage/
+dist/
 *.log
 *.tsbuildinfo
 .env
@@ -12,8 +13,6 @@ coverage/
 *.db
 *.sqlite
 *.sqlite-journal
-public/agni-master.zip
-public/agni-master.zip.sha256
 skills/
 
 next-env.d.ts

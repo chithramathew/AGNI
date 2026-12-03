@@ -7,36 +7,37 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { uidFromCookies } from "@/lib/session";
 import { UsageSummary } from "@/lib/types";
+import { rateLimit } from "@/lib/rate-limit";
+import { readJsonLimited } from "@/lib/server/request-guards";
+import { z } from "zod";
 
 export const dynamic = "force-dynamic";
 
-interface UsagePayload {
-  deviceId?: string;
-  source: "on-device" | "cloud";
-  modelName: string;
-  feature: string;
-  inputChars: number;
-  outputChars: number;
-  latencyMs: number;
-  success: boolean;
-}
+const UsagePayload = z.object({
+  deviceId: z.string().max(128).optional(),
+  source: z.enum(["on-device", "cloud"]),
+  modelName: z.string().max(120).default("unknown"),
+  feature: z.enum(["chat", "summarize", "quiz", "flashcards", "notes", "studio-draft", "studio-funding"]),
+  inputChars: z.number().int().min(0).max(100_000),
+  outputChars: z.number().int().min(0).max(100_000),
+  latencyMs: z.number().int().min(0).max(600_000),
+  success: z.boolean().default(true),
+}).strict();
 
 export async function POST(request: NextRequest) {
   try {
-    const body = (await request.json()) as UsagePayload;
-    if (!body?.source || !body?.feature) {
-      return NextResponse.json({ error: "invalid payload" }, { status: 400 });
-    }
-    // Attribute to the signed-in account when present (counts + latency only).
-    let userId: string | null = null;
-    try {
-      userId = await uidFromCookies();
-    } catch {
-      /* no session — device-scoped log */
-    }
+    const userId = await uidFromCookies();
+    if (!userId) return NextResponse.json({ error: "unauthenticated" }, { status: 401 });
+    const rl = await rateLimit(`usage:${userId}`, { max: 60 });
+    if (!rl.ok) return NextResponse.json({ error: "rate limit" }, { status: 429 });
+    const requestBody = await readJsonLimited<unknown>(request, 4_000);
+    if ("response" in requestBody) return requestBody.response;
+    const parsed = UsagePayload.safeParse(requestBody.data);
+    if (!parsed.success) return NextResponse.json({ error: "invalid payload" }, { status: 400 });
+    const body = parsed.data;
     await db.modelUsageLog.create({
       data: {
-        deviceId: body.deviceId ?? null,
+        deviceId: body.deviceId?.slice(0, 128) ?? null,
         userId,
         source: body.source,
         modelName: body.modelName ?? "unknown",
@@ -56,15 +57,10 @@ export async function POST(request: NextRequest) {
 
 export async function GET() {
   try {
-    // Scope to the signed-in account when present; aggregate for guests.
-    let userId: string | null = null;
-    try {
-      userId = await uidFromCookies();
-    } catch {
-      /* no session */
-    }
+    const userId = await uidFromCookies();
+    if (!userId) return NextResponse.json({ error: "unauthenticated" }, { status: 401 });
     const rows = await db.modelUsageLog.findMany({
-      where: userId ? { userId } : {},
+      where: { userId },
       orderBy: { createdAt: "desc" },
       take: 2000,
     });

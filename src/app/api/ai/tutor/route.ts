@@ -14,8 +14,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { llmChat, LLMMessage } from "@/lib/ai/llm";
 import { buildTutorSystemPrompt } from "@/lib/ai/education";
-import { verifyAppCheckToken } from "@/lib/server/firebase";
 import { TutorPrefs } from "@/lib/types";
+import { guardCloudAi, readJsonLimited } from "@/lib/server/request-guards";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 120;
@@ -60,18 +60,22 @@ async function persistPrefs(deviceId: string | undefined, prefs: TutorPrefs) {
 
 export async function POST(request: NextRequest) {
   try {
-    const body = (await request.json()) as TutorPayload;
+    const guard = await guardCloudAi(request, "ai-tutor");
+    if (guard.response) return guard.response;
+    if (!guard.userId) return NextResponse.json({ error: "unauthenticated" }, { status: 401 });
+    const requestBody = await readJsonLimited<TutorPayload>(request, 48_000);
+    if ("response" in requestBody) return requestBody.response;
+    const body = requestBody.data;
+    const deviceId = body.deviceId ? `${guard.userId}:${body.deviceId}` : undefined;
+    if (body.messages && (body.messages.length > 22 || body.messages.some((m) => !["user", "assistant", "system"].includes(m.role) || typeof m.content !== "string" || m.content.length > 12_000))) {
+      return NextResponse.json({ error: "invalid messages" }, { status: 400 });
+    }
 
     let messages: LLMMessage[];
     let userText = "";
 
     if (body.messages?.length) {
       // ── hybrid path: full prompt built client-side (on-device shape) ──
-      // App Check guard (required by Firebase AI Logic; debug token accepted)
-      const appCheck = request.headers.get("x-app-check");
-      if (!(await verifyAppCheckToken(appCheck))) {
-        return NextResponse.json({ error: "App Check verification failed" }, { status: 401 });
-      }
       const sys = body.messages.find((m) => m.role === "system")?.content;
       const rest = body.messages.filter((m) => m.role !== "system");
       messages = [
@@ -87,7 +91,7 @@ export async function POST(request: NextRequest) {
         teachingStyle: body.prefs?.teachingStyle ?? "guided-discovery",
         tone: body.prefs?.tone ?? "encouraging",
       };
-      await persistPrefs(body.deviceId, prefs);
+      await persistPrefs(deviceId, prefs);
       const system = buildTutorSystemPrompt(prefs, body.lesson ?? null);
       const history = (body.history ?? []).slice(-10);
       messages = [
@@ -103,9 +107,9 @@ export async function POST(request: NextRequest) {
     const reply = await llmChat(messages, { temperature: 0.5 });
 
     // journal the exchange (best-effort)
-    if (body.deviceId && userText) {
+    if (deviceId && userText) {
       try {
-        const learner = await db.learner.findUnique({ where: { deviceId: body.deviceId } });
+        const learner = await db.learner.findUnique({ where: { deviceId } });
         if (learner) {
           await db.chatMessage.createMany({
             data: [

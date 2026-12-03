@@ -7,6 +7,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { llmChat } from "@/lib/ai/llm";
 import { buildNotesSystemPrompt } from "@/lib/ai/education";
 import { TutorPrefs } from "@/lib/types";
+import { guardCloudAi, readJsonLimited } from "@/lib/server/request-guards";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 120;
@@ -18,7 +19,11 @@ interface NotesPayload {
 
 export async function POST(request: NextRequest) {
   try {
-    const body = (await request.json()) as NotesPayload;
+    const guard = await guardCloudAi(request, "ai-notes");
+    if (guard.response) return guard.response;
+    const requestBody = await readJsonLimited<NotesPayload>(request, 48_000);
+    if ("response" in requestBody) return requestBody.response;
+    const body = requestBody.data;
     if (!body?.lesson?.title || !body?.lesson?.content) {
       return NextResponse.json({ error: "lesson is required" }, { status: 400 });
     }

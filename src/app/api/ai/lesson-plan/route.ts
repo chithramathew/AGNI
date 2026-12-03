@@ -8,6 +8,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { llmChat, extractJSON } from "@/lib/ai/llm";
 import { TutorPrefs } from "@/lib/types";
+import { guardCloudAi, readJsonLimited } from "@/lib/server/request-guards";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 120;
@@ -36,7 +37,11 @@ interface PlanJSON {
 
 export async function POST(request: NextRequest) {
   try {
-    const body = (await request.json()) as PlanPayload;
+    const guard = await guardCloudAi(request, "ai-lesson-plan");
+    if (guard.response) return guard.response;
+    const requestBody = await readJsonLimited<PlanPayload>(request, 48_000);
+    if ("response" in requestBody) return requestBody.response;
+    const body = requestBody.data;
     if (!body?.chapter?.title || !Array.isArray(body.chapter.lessons)) {
       return NextResponse.json({ error: "chapter is required" }, { status: 400 });
     }

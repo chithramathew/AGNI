@@ -2,7 +2,8 @@
 // Server-side persistence layer (the "cloud" behind the Firebase-compatible sync engine)
 
 generator client {
-  provider = "prisma-client-js"
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "rhel-openssl-3.0.x"]
 }
 
 datasource db {
@@ -266,6 +267,15 @@ model RemoteConfig {
   value     String
   type      String   @default("string") // string | boolean | number | json
   updatedAt DateTime @updatedAt
+}
+
+// Shared atomic request counters for multi-process deployments.
+model RateLimitBucket {
+  bucketKey String   @id
+  count     Int      @default(0)
+  expiresAt DateTime
+
+  @@index([expiresAt])
 }
 
 // ─── Spaced-repetition flashcards (FSRS-6 via ts-fsrs) ───────────────────

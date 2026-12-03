@@ -40,6 +40,7 @@ import {
 import { cn } from "@/lib/utils";
 import { collection } from "@/lib/offline/localdb";
 import { syncEngine } from "@/lib/offline/sync";
+import { getAppCheckToken } from "@/lib/remote-config";
 import { useAgniStore } from "@/lib/store";
 import { AIQuizDoc, AttemptAnswer, AttemptDoc, ContentBundle, QuizDTO } from "@/lib/types";
 import { formatClock, ScoreBadge } from "./shared";
@@ -182,9 +183,10 @@ export function QuizView({
       const summary = wrongs
         .map((x) => `Q: ${x.q.prompt}\nStudent picked: ${x.a.selected === null ? "skipped" : x.q.options[x.a.selected]}\nCorrect: ${x.q.options[x.q.correctIndex]}`)
         .join("\n\n");
+      const appCheckToken = await getAppCheckToken();
       const res = await fetch("/api/ai/tutor", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", ...(appCheckToken ? { "x-app-check": appCheckToken } : {}) },
         body: JSON.stringify({
           deviceId: syncEngine.deviceId,
           message: `I just scored ${attempt.score}/${attempt.totalMarks} on "${quiz.title}". Here are my mistakes:\n\n${summary || "I skipped or got everything right — celebrate briefly and stretch me with one harder challenge question."}\n\nGive me: (1) a kind one-line verdict, (2) what concept each mistake reveals, (3) a 3-step study plan.`,

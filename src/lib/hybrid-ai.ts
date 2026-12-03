@@ -22,7 +22,7 @@ import {
   type Content,
   type GenerativeModel,
 } from "firebase/ai";
-import { getAgnI, firebaseConfigured } from "@/lib/firebase-app";
+import { getAgnI, firebaseConfigured, getFirebaseAppCheckToken } from "@/lib/firebase-app";
 import { answerWithLocalGemma, isLocalModelReady, supportsLocalWebGPU } from "@/lib/webllm-local";
 import { useAgniStore } from "@/lib/store";
 
@@ -262,11 +262,12 @@ async function runCloud(
     extraBody?: Record<string, unknown>;
   },
 ): Promise<string> {
+  const appCheckToken = options?.appCheckToken ?? (await getFirebaseAppCheckToken()) ?? undefined;
   const res = await fetch(endpoint, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
-      ...(options?.appCheckToken ? { "x-app-check": options.appCheckToken } : {}),
+      ...(appCheckToken ? { "x-app-check": appCheckToken } : {}),
     },
     body: JSON.stringify({
       messages,
@@ -292,11 +293,12 @@ async function runCloudFull(
   body: Record<string, unknown>,
   appCheckToken?: string,
 ): Promise<Record<string, unknown>> {
+  const token = appCheckToken ?? (await getFirebaseAppCheckToken()) ?? undefined;
   const res = await fetch(endpoint, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
-      ...(appCheckToken ? { "x-app-check": appCheckToken } : {}),
+      ...(token ? { "x-app-check": token } : {}),
     },
     body: JSON.stringify({ messages, ...body }),
   });

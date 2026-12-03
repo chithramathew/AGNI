@@ -10,6 +10,7 @@ import { randomUUID } from "crypto";
 import { llmChat } from "@/lib/ai/llm";
 import { db } from "@/lib/db";
 import { getRemoteConfig } from "@/lib/server/firebase";
+import { guardCloudAi, readJsonLimited } from "@/lib/server/request-guards";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 120;
@@ -41,7 +42,11 @@ export async function POST(request: NextRequest) {
   const started = Date.now();
   const requestId = randomUUID();
   try {
-    const body = (await request.json()) as DraftPayload;
+    const guard = await guardCloudAi(request, "studio-draft");
+    if (guard.response) return guard.response;
+    const requestBody = await readJsonLimited<DraftPayload>(request, 32_000);
+    if ("response" in requestBody) return requestBody.response;
+    const body = requestBody.data;
     const submission =
       body.submission ??
       [...(body.messages ?? [])].reverse().find((m) => m.role === "user")?.content ??

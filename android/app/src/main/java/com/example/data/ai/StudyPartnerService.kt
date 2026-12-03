@@ -56,7 +56,7 @@ class StudyPartnerService {
     }
 
     private val model by lazy {
-        Firebase.ai.generativeModel(
+        Firebase.ai(useLimitedUseAppCheckTokens = true).generativeModel(
             modelName = RemoteConfigManager.flags.value.cloudModel.ifBlank { DEFAULT_CLOUD_MODEL },
             generationConfig = generationConfig {
                 temperature = 0.5f

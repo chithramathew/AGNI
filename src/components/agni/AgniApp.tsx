@@ -84,8 +84,7 @@ export function AgniApp({ initialPath = "/" }: { initialPath?: string }) {
   const hydrated = useAgniStore((s) => s.hydrated);
   const mounted = useMounted();
   const [view, setView] = useState<View>(() => {
-    const pathname = typeof window === "undefined" ? initialPath : window.location.pathname;
-    return viewFromPath(pathname) ?? { t: "dashboard" };
+    return viewFromPath(initialPath) ?? { t: "dashboard" };
   });
   const [history, setHistory] = useState<View[]>([]);
   const [authBootstrapped, setAuthBootstrapped] = useState(false);

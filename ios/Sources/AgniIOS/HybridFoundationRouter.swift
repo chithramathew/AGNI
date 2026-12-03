@@ -59,7 +59,7 @@ final class HybridFoundationRouter: ObservableObject {
             )
         }
 
-        let ai = FirebaseAI.firebaseAI(backend: .googleAI())
+        let ai = FirebaseAI.firebaseAI(backend: .googleAI(), useLimitedUseAppCheckTokens: true)
         let model = ai.geminiLanguageModel(name: cloudModelName)
         let session = LanguageModelSession(model: model)
         let stream = session.streamResponse(to: prompt)
