@@ -59,7 +59,7 @@ object HybridInferenceRouter {
         val mode = resolveMode(flags.hybridMode)
         val tier = resolveTier(flags.onDeviceTier)
 
-        val model = Firebase.ai(backend = GenerativeBackend.googleAI()).generativeModel(
+        val model = Firebase.ai(backend = GenerativeBackend.googleAI(), useLimitedUseAppCheckTokens = true).generativeModel(
             modelName = flags.cloudModel,
             generationConfig = generationConfig {
                 temperature = 0.4f

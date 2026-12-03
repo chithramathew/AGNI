@@ -4,7 +4,7 @@ struct AgniHomeView: View {
     @StateObject private var router = HybridFoundationRouter()
     @StateObject private var store = AgniOfflineStore()
     @State private var prompt = "Summarize offline-first hybrid AI in 3 bullets."
-    @State private var inferenceMode: AgniInferenceMode = .preferOnDevice
+    @State private var inferenceMode: AgniInferenceMode = .onlyOnDevice
     @State private var errorMessage: String?
 
     var body: some View {

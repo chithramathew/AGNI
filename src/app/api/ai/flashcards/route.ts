@@ -7,7 +7,7 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { llmChat, extractJSONArray } from "@/lib/ai/llm";
-import { verifyAppCheckToken } from "@/lib/server/firebase";
+import { guardCloudAi, readJsonLimited } from "@/lib/server/request-guards";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 120;
@@ -26,13 +26,14 @@ interface FlashcardsPayload {
 
 export async function POST(request: NextRequest) {
   try {
-    // App Check guard (required by Firebase AI Logic; debug token accepted)
-    const appCheck = request.headers.get("x-app-check");
-    if (!(await verifyAppCheckToken(appCheck))) {
-      return NextResponse.json({ error: "App Check verification failed" }, { status: 401 });
+    const guard = await guardCloudAi(request, "ai-flashcards");
+    if (guard.response) return guard.response;
+    const requestBody = await readJsonLimited<FlashcardsPayload>(request, 48_000);
+    if ("response" in requestBody) return requestBody.response;
+    const body = requestBody.data;
+    if (body.messages && (body.messages.length > 22 || body.messages.some((m) => typeof m.content !== "string" || m.content.length > 12_000))) {
+      return NextResponse.json({ error: "invalid messages" }, { status: 400 });
     }
-
-    const body = (await request.json()) as FlashcardsPayload;
     const count = Math.min(Math.max(body.count ?? 8, 3), 20);
 
     // Hybrid layer may send a full message list (on-device style prompt) or a topic.

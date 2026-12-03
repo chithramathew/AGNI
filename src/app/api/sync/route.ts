@@ -12,29 +12,9 @@ import { NextRequest, NextResponse } from "next/server";
 import type { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
 import { uidFromCookies } from "@/lib/session";
-import { z } from "zod";
+import { readJsonLimited } from "@/lib/server/request-guards";
 
-const SyncOpSchema = z.object({
-  col: z.string().min(1).max(64),
-  docId: z.string().min(1).max(128),
-  op: z.enum(["set", "delete"]).optional(),
-  updatedAt: z.number().optional(),
-  payload: z.unknown().optional(),
-});
-
-const SyncBodySchema = z.object({
-  accountId: z.string().min(1).max(128).optional(),
-  deviceId: z.string().min(1).max(128),
-  ops: z.array(SyncOpSchema).max(500),
-  cloudChatSyncConsent: z.boolean().optional().default(false),
-  learner: z.object({
-    name: z.string().max(120).optional(),
-    readingLevel: z.string().max(64).optional(),
-    grade: z.string().max(64).optional(),
-    teachingStyle: z.string().max(64).optional(),
-    tone: z.string().max(64).optional(),
-  }).optional(),
-});
+import { SyncBodySchema } from "@/lib/server/sync-schema";
 import { OutboxOp, SyncResponse } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
@@ -138,7 +118,9 @@ export async function POST(request: NextRequest) {
     if (!uid) {
       return NextResponse.json({ error: "Authentication required for cloud sync." }, { status: 401 });
     }
-    const parsed = SyncBodySchema.safeParse(await request.json());
+    const requestBody = await readJsonLimited<unknown>(request, 1_000_000);
+    if ("response" in requestBody) return requestBody.response;
+    const parsed = SyncBodySchema.safeParse(requestBody.data);
     if (!parsed.success) {
       return NextResponse.json({ error: "Invalid sync payload" }, { status: 400 });
     }

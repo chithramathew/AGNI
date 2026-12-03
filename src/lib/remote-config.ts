@@ -5,7 +5,7 @@
 
 import { useEffect, useState } from "react";
 import { getMeta, setMeta } from "@/lib/offline/localdb";
-import { activateFirebaseRemoteConfig, firebaseConfigured } from "@/lib/firebase-app";
+import { activateFirebaseRemoteConfig, firebaseConfigured, getFirebaseAppCheckToken } from "@/lib/firebase-app";
 
 export interface RemoteConfigValues {
   onDeviceEnabled: boolean;
@@ -82,9 +82,10 @@ export async function setRemoteConfigKey(
   value: string,
 ): Promise<boolean> {
   try {
+    const token = await getAppCheckToken();
     const res = await fetch("/api/remote-config", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", ...(token ? { "x-app-check": token } : {}) },
       body: JSON.stringify({ key, value }),
     });
     if (res.ok) {
@@ -137,13 +138,8 @@ export function useRemoteConfig(): {
  */
 export async function getAppCheckToken(): Promise<string | undefined> {
   try {
-    const cached = getMeta<{ token: string; expiresAt: number } | null>("appCheckToken", null);
-    if (cached && cached.expiresAt > Date.now() + 60_000) return cached.token;
-    const res = await fetch("/api/app-check", { method: "POST" });
-    if (!res.ok) return undefined;
-    const data = (await res.json()) as { token: string; expiresAt: number };
-    setMeta("appCheckToken", data);
-    return data.token;
+    if (!firebaseConfigured) return undefined;
+    return (await getFirebaseAppCheckToken()) ?? undefined;
   } catch {
     return undefined;
   }

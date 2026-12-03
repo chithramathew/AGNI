@@ -28,6 +28,7 @@ import {
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { toast } from "sonner";
 import { collection } from "@/lib/offline/localdb";
+import { getAppCheckToken } from "@/lib/remote-config";
 import { useSyncStatus } from "@/lib/offline/hooks";
 import { ChapterDTO, CourseDTO, LessonPlanDoc } from "@/lib/types";
 
@@ -81,9 +82,10 @@ export function LessonPlanDialog({
       setLoading(true);
       setError(null);
       try {
+        const appCheckToken = await getAppCheckToken();
         const res = await fetch("/api/ai/lesson-plan", {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: { "Content-Type": "application/json", ...(appCheckToken ? { "x-app-check": appCheckToken } : {}) },
           body: JSON.stringify({
             chapter: {
               title: chapter.title,

@@ -1,9 +1,9 @@
-# AGNI agent guidance
+<!-- BEGIN:nextjs-agent-rules -->
 
-For Firebase work, look for and use the official Firebase agent skills from
-`firebase/agent-skills`. Read the skills relevant to the service before
-changing Firebase code, project settings, or deployments.
+## This is NOT the Next.js you know
 
-AGNI's default Firebase project is `agni-f6867`. Verify the target before
-deploying. The full Next.js app uses Firebase App Hosting because it relies on
-server routes. The classic Hosting configuration serves static assets.
+This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+
+This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+
+<!-- END:nextjs-agent-rules -->

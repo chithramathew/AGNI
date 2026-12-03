@@ -10,8 +10,10 @@ import {
   REMOTE_CONFIG_DEFAULTS,
 } from "@/lib/server/firebase";
 import { getUser, isAdmin } from "@/lib/server/accounts";
-import { uidFromCookies } from "@/lib/session";
 import { z } from "zod";
+import { adminOnlyResponse, readJsonLimited } from "@/lib/server/request-guards";
+import { uidFromCookies } from "@/lib/session";
+import { verifyAppCheckToken } from "@/lib/server/firebase";
 
 export const dynamic = "force-dynamic";
 
@@ -27,11 +29,14 @@ export async function GET() {
 
 export async function POST(request: NextRequest) {
   try {
-    const body = (await request.json()) as { key?: string; value?: string };
-    if (!body.key || !(body.key in REMOTE_CONFIG_DEFAULTS)) {
-      return NextResponse.json({ error: "unknown config key" }, { status: 400 });
+    if (!(await requireAdmin(request))) return adminOnlyResponse();
+    const parsed = await readJsonLimited<{ key?: string; value?: unknown }>(request, 2_000);
+    if ("response" in parsed) return parsed.response;
+    const { key, value } = parsed.data;
+    if (!key || !(key in REMOTE_CONFIG_DEFAULTS) || !validConfigValue(key as keyof typeof REMOTE_CONFIG_DEFAULTS, value)) {
+      return NextResponse.json({ error: "invalid config key or value" }, { status: 400 });
     }
-    await setRemoteConfigKey(body.key as keyof typeof REMOTE_CONFIG_DEFAULTS, String(body.value));
+    await setRemoteConfigKey(key as keyof typeof REMOTE_CONFIG_DEFAULTS, String(value));
     const config = await getRemoteConfig();
     return NextResponse.json(config);
   } catch (e) {
@@ -45,26 +50,22 @@ const PatchBody = z.record(z.string(), z.string()).refine(
   "1-10 keys required"
 );
 
-/** Bulk update — admin-only when AGNI_ADMINS is configured (open in dev). */
+/** Bulk update is always admin-only; missing allowlists fail closed. */
 export async function PATCH(request: NextRequest) {
   try {
-    // Admin gate: when AGNI_ADMINS is set, require a signed-in admin.
-    const adminsConfigured = (process.env.AGNI_ADMINS ?? "").trim().length > 0;
-    if (adminsConfigured) {
-      const uid = await uidFromCookies();
-      if (!uid) return NextResponse.json({ error: "admin only" }, { status: 403 });
-      const user = await getUser(uid);
-      if (!user || !isAdmin(user.email)) {
-        return NextResponse.json({ error: "admin only" }, { status: 403 });
-      }
-    }
+    if (!(await requireAdmin(request))) return adminOnlyResponse();
 
-    const parsed = PatchBody.safeParse(await request.json());
+    const requestBody = await readJsonLimited<Record<string, unknown>>(request, 8_000);
+    if ("response" in requestBody) return requestBody.response;
+    const parsed = PatchBody.safeParse(Object.fromEntries(Object.entries(requestBody.data).map(([k, v]) => [k, String(v)])));
     if (!parsed.success) return NextResponse.json({ error: "invalid body" }, { status: 400 });
 
     const unknown = Object.keys(parsed.data).filter((k) => !(k in REMOTE_CONFIG_DEFAULTS));
     if (unknown.length > 0) {
       return NextResponse.json({ error: `unknown config keys: ${unknown.join(", ")}` }, { status: 400 });
+    }
+    if (Object.entries(parsed.data).some(([key, value]) => !validConfigValue(key as keyof typeof REMOTE_CONFIG_DEFAULTS, value))) {
+      return NextResponse.json({ error: "invalid config value" }, { status: 400 });
     }
 
     for (const [key, value] of Object.entries(parsed.data)) {
@@ -76,4 +77,28 @@ export async function PATCH(request: NextRequest) {
     console.error("remote-config patch failed", e);
     return NextResponse.json({ error: "could not update config" }, { status: 500 });
   }
+}
+
+async function requireAdmin(request: NextRequest): Promise<boolean> {
+  const uid = await uidFromCookies();
+  if (!uid) return false;
+  if (!(await verifyAppCheckToken(request.headers.get("x-app-check")))) return false;
+  const user = await getUser(uid);
+  return Boolean(user && isAdmin(user.email));
+}
+
+function validConfigValue(key: keyof typeof REMOTE_CONFIG_DEFAULTS, value: unknown): boolean {
+  const parsed = typeof value === "string" ? value : String(value);
+  if (typeof REMOTE_CONFIG_DEFAULTS[key] === "boolean") return parsed === "true" || parsed === "false";
+  if (typeof REMOTE_CONFIG_DEFAULTS[key] === "number") {
+    const number = Number(parsed);
+    if (!Number.isFinite(number)) return false;
+    const limits: Partial<Record<keyof typeof REMOTE_CONFIG_DEFAULTS, [number, number]>> = {
+      onDeviceCharBudget: [256, 20_000], quizQuestionsPerQuiz: [3, 10],
+      summarizeThreshold: [256, 20_000], streakBoostXp: [0, 500], dailyGoalSessions: [1, 20],
+    };
+    const [min, max] = limits[key] ?? [0, 1_000_000];
+    return Number.isInteger(number) && number >= min && number <= max;
+  }
+  return parsed.length > 0 && parsed.length <= 80 && /^[a-zA-Z0-9._-]+$/.test(parsed);
 }

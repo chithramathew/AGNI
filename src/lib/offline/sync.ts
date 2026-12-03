@@ -33,6 +33,7 @@ import {
 import { useAgniStore } from "@/lib/store";
 import { ContentBundle, OutboxOp, SyncResponse, SyncStatus } from "@/lib/types";
 import { flushToFirestore, firestoreSyncAvailable, pullLearnerDocsFromFirestore } from "./firestore-sync";
+import { sanitizeCloudSyncOps } from "./sanitize-sync";
 
 type SyncListener = () => void;
 
@@ -157,16 +158,17 @@ class SyncEngine {
     this.syncing = true;
     this.notify();
     try {
+      const safeBatch = sanitizeCloudSyncOps(batch);
       let data: SyncResponse;
       if (this.status().backend === "firestore") {
         // Real Firestore path: writeBatch with merge semantics + deleteDoc.
-        const applied = await flushToFirestore(batch, account.firebaseUid);
+        const applied = await flushToFirestore(safeBatch, account.firebaseUid);
         data = { ok: true, applied, serverTime: Date.now(), conflicts: 0 };
       } else {
         const res = await fetch("/api/sync", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ accountId: account.id, deviceId: this.deviceId, ops: batch, cloudChatSyncConsent: allowChatSync }),
+          body: JSON.stringify({ accountId: account.id, deviceId: this.deviceId, ops: safeBatch, cloudChatSyncConsent: allowChatSync }),
         });
         if (!res.ok) throw new Error(`sync failed: ${res.status}`);
         data = (await res.json()) as SyncResponse;

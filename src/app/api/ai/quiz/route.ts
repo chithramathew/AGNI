@@ -11,8 +11,7 @@ import { buildQuizSystemPrompt } from "@/lib/ai/education";
 import { cloudQuiz } from "@/lib/cloud-ai";
 import { firestore } from "@/lib/server/accounts";
 import { getRemoteConfig } from "@/lib/server/firebase";
-import { uidFromCookies } from "@/lib/session";
-import { rateLimit } from "@/lib/rate-limit";
+import { guardCloudAi, readJsonLimited } from "@/lib/server/request-guards";
 import { QuestionDTO } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
@@ -71,14 +70,19 @@ function validate(gq: GeneratedQuiz, lessonTitle: string): QuestionDTO[] {
 
 export async function POST(request: NextRequest) {
   try {
-    const body = (await request.json()) as QuizGenPayload;
+    const guard = await guardCloudAi(request, "ai-quiz");
+    if (guard.response) return guard.response;
+    const requestBody = await readJsonLimited<QuizGenPayload>(request, 48_000);
+    if ("response" in requestBody) return requestBody.response;
+    const body = requestBody.data;
+    if (body.messages && (body.messages.length > 22 || body.messages.some((m) => typeof m.content !== "string" || m.content.length > 12_000))) {
+      return NextResponse.json({ error: "invalid messages" }, { status: 400 });
+    }
 
     // ---- Topic mode (Quiz Arena): requires a signed-in account ----
     if (!body?.lesson && (body.topic || body.messages?.length)) {
-      const userId = await uidFromCookies();
+      const userId = guard.userId;
       if (!userId) return NextResponse.json({ error: "unauthenticated" }, { status: 401 });
-      const rl = rateLimit(`quiz:${userId}`);
-      if (!rl.ok) return NextResponse.json({ error: "rate limit", retryAfterMs: rl.retryAfterMs }, { status: 429 });
 
       const rc = await getRemoteConfig();
       let topic = body.topic;

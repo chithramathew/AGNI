@@ -1,21 +1,21 @@
 import { NextResponse } from "next/server";
 import { cloudSummarize } from "@/lib/cloud-ai";
 import { firestore } from "@/lib/server/accounts";
-import { uidFromCookies } from "@/lib/session";
-import { rateLimit } from "@/lib/rate-limit";
+import { guardCloudAi, readJsonLimited } from "@/lib/server/request-guards";
 
 // server cloud fallback summarizer. PRIMARY path: Firebase AI Logic (client).
 export async function POST(req: Request) {
-  const userId = await uidFromCookies();
-  if (!userId) return NextResponse.json({ error: "unauthenticated" }, { status: 401 });
-  const rl = rateLimit(`summarize:${userId}`);
-  if (!rl.ok) return NextResponse.json({ error: "rate limit", retryAfterMs: rl.retryAfterMs }, { status: 429 });
-
-  const body = (await req.json()) as {
+  const guard = await guardCloudAi(req, "ai-summarize");
+  if (guard.response) return guard.response;
+  const parsed = await readJsonLimited<{
     messages?: Array<{ role: string; content: string }>;
     text?: string;
     mode?: "brief" | "detailed";
-  };
+  }>(req, 48_000);
+  if ("response" in parsed) return parsed.response;
+  const body = parsed.data;
+  const userId = guard.userId;
+  if (!userId) return NextResponse.json({ error: "unauthenticated" }, { status: 401 });
 
   let text = body.text;
   let mode = body.mode;
@@ -25,7 +25,7 @@ export async function POST(req: Request) {
     const user = [...body.messages].reverse().find((m) => m.role === "user")?.content ?? "";
     text = user.replace(/^summarize[:\s]*\n*/i, "");
   }
-  if (!text) return NextResponse.json({ error: "text required" }, { status: 400 });
+  if (!text || text.length > 40_000) return NextResponse.json({ error: "text required or too large" }, { status: 400 });
 
   const start = performance.now();
   try {

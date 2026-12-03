@@ -23,14 +23,6 @@ AGNI (*fire* in Sanskrit) is an open-source teaching and learning platform built
 
 > **Demo status:** The recorded walkthrough shows the real AGNI application. The recording environment had no Firebase project configuration and no installed on-device model. A tutor prompt returned the app’s offline-service fallback; successful live Firebase inference, Firebase sign-in, App Check attestation, Firestore operations, and Remote Config activation were **not verified** in this demo.
 
-## Current status — Preview
-
-The root application and mobile workspace have passed prior branch CI builds; the combined release must pass fresh checks. The target Firebase project is `agni-f6867`. Live project access, App Check enforcement, all authentication providers, device inference, multi-device conflict testing and public full-stack rollout remain unverified. Do not use for sensitive production workloads yet.
-
-[![Release gate](https://github.com/chithramathew/AGNI/actions/workflows/ci.yml/badge.svg)](https://github.com/chithramathew/AGNI/actions/workflows/ci.yml) [![Mobile workspace](https://github.com/chithramathew/AGNI/actions/workflows/mobile-source.yml/badge.svg)](https://github.com/chithramathew/AGNI/actions/workflows/mobile-source.yml)
-
-[Static project preview](https://chithramathew.github.io/AGNI/) (not the full-stack service; availability not verified here). See [release checklist](docs/RELEASE_CHECKLIST.md), [security](SECURITY.md) and [contributing](CONTRIBUTING.md).
-
 ## Demo
 
 [![Watch the AGNI Firebase AI Logic integration demo](docs/assets/agni-youtube-thumbnail.jpg)](https://youtu.be/D10UsWjCdRs)
@@ -61,36 +53,58 @@ The thumbnail is also available as a [YouTube upload asset](docs/assets/agni-you
 
 Feature availability depends on the current implementation, local environment, and any required service configuration. Firebase and on-device AI features are optional; their presence in the code does not mean a deployment is configured or that a particular model is available.
 
+## Pages and deep links
+
+Every learning view has a direct URL. App navigation, browser back/forward, and
+refreshes keep the selected view in sync with the URL. Dynamic IDs use the
+same IDs as the offline course catalog.
+
+| View | Route |
+| --- | --- |
+| Dashboard | `/` or `/dashboard` |
+| Library | `/library` |
+| Course | `/course/:courseId` |
+| Lesson | `/lesson/:lessonId` |
+| Lesson exploration | `/exploration/:lessonId` |
+| Quiz | `/quiz/:quizId` |
+| Quiz Arena | `/quiz-arena` |
+| Tutor | `/tutor` or `/tutor/:lessonId` |
+| Notes and flashcards | `/notes`, `/flashcards` |
+| Summarizer | `/summarizer` |
+| Classroom and live rooms | `/classroom`, `/classes` |
+| Studio and whiteboard | `/studio`, `/whiteboard` |
+| Sources and doubts | `/sources`, `/doubts` |
+| Search and leaderboard | `/search`, `/leaderboard` |
+| Progress and profile | `/progress`, `/profile` |
+| Sync and settings | `/sync`, `/settings` |
+
+The server API remains under `/api/*`; these page routes use a validated
+catch-all page handler, while each API route keeps its existing handler.
+Account-backed screens continue to require sign-in; offline learning routes
+remain available in guest mode.
+
 ## Firebase AI Logic and hybrid AI
 
-The browser integration uses the Firebase AI Logic Web SDK (`firebase/ai`). When Firebase is configured, AGNI can request an inference mode such as `PREFER_ON_DEVICE`, `ONLY_ON_DEVICE`, or `PREFER_IN_CLOUD`. A Chrome built-in AI path and a clearly labelled server fallback are also present. Model availability and the request route depend on browser support, device eligibility, network, and Firebase configuration.
+The browser uses **WebLLM + Gemma 2 2B** for local inference. Gemma is Google's open model family; it is not Gemini. A learner must choose **Prepare local Gemma** in AI Tutor before model files are downloaded. The model is cached in the browser when storage permits and can then run without sending prompts to a server. This path requires WebGPU and compatible GPU memory.
 
-The SDK does not provide a definitive per-response indicator for whether a `PREFER_ON_DEVICE` request was served locally or in the cloud. AGNI marks that route attribution as an estimate rather than presenting the requested mode as proof.
+Cloud Gemini requests use Firebase AI Logic (`firebase/ai`) and the configured model (default `gemini-4-hydrogen`). They are made only in the learner's selected Hybrid, Cloud-first, or Cloud mode. The fresh-install default is Local only. Firebase AI Logic is initialized with limited-use App Check tokens for replay protection.
 
-The core request path in [`src/lib/hybrid-ai.ts`](src/lib/hybrid-ai.ts) is:
+The native apps have separate local runtimes: Android can use Firebase AI Logic on-device inference on eligible devices, and iOS can use Apple Foundation Models where available. These are distinct from browser WebLLM; a browser WebGPU model does not run inside a native app automatically.
 
-```ts
-const ai = getAgnI();
-if (!ai) return null;
-
-const model = getFirebaseModel(ai, systemInstruction, temperature, mode);
-const contents = toFirebaseContents(messages);
-const result = await model.generateContent({ contents, systemInstruction });
-```
-
-The Firebase client bootstrap in [`src/lib/firebase-app.ts`](src/lib/firebase-app.ts) initializes the configured app and exposes Firebase AI Logic, Authentication, Firestore, App Check, and Remote Config accessors. Firebase AI Logic uses `GoogleAIBackend`; App Check initialization is attempted before the AI client is created.
+The core policy-aware request path in [`src/lib/hybrid-ai.ts`](src/lib/hybrid-ai.ts) delegates to a local or cloud engine based on the saved learner choice. Local-only mode refuses to call cloud services when the model is unavailable. Cloud-enabled modes carry an App Check token to AGNI's server fallback.
 
 ### Firebase integration status
 
 | Service | Implemented path | Demo verification |
 | --- | --- | --- |
-| Firebase AI Logic | Web SDK model adapter and `generateContent` request | Not verified live; no Firebase project configuration was available |
-| Firebase Authentication | Firebase Auth client and session integration paths | Not verified with a Firebase account |
-| App Check | Official SDK path for reCAPTCHA Enterprise and development debug mode | Not verified; no site key or registered project was available |
-| Cloud Firestore | Auth-scoped client sync adapter and security rules | Not verified; no Firebase-authenticated session was available |
-| Remote Config | SDK initialization and `fetchAndActivate`, with local/server defaults | Not verified against a Firebase project |
+| Firebase AI Logic | Web and native SDK adapters, limited-use App Check tokens; browser-local WebLLM is separate | Cloud calls not verified against a configured project |
+| Firebase Authentication | Web/native sign-in code paths | Not verified with a Firebase account |
+| App Check | Web reCAPTCHA Enterprise path; Android debug/Play Integrity; iOS debug/App Attest; limited-use AI Logic tokens | Provider registration and enforcement depend on the target project |
+| Cloud Firestore | Auth-scoped web sync, owner rules, chat consent marker | Not verified with a Firebase-authenticated session |
+| Remote Config | SDK initialization and `fetchAndActivate`, with local defaults | Not verified against a Firebase project |
+| Cloud Storage, Cloud Functions, Realtime Database, SQL Connect, Extensions, Phone Auth | Not connected in this codebase; see mobile readiness matrix | Requires product-specific project configuration and an approved data model |
 
-See [`HYBRID_AI_IMPLEMENTATION.md`](HYBRID_AI_IMPLEMENTATION.md) and [`docs/TECHNICAL-VERIFICATION.md`](docs/TECHNICAL-VERIFICATION.md) for implementation details and the limits of the recorded run.
+See [`HYBRID_AI_IMPLEMENTATION.md`](HYBRID_AI_IMPLEMENTATION.md), [`docs/TECHNICAL-VERIFICATION.md`](docs/TECHNICAL-VERIFICATION.md), and [`docs/FIREBASE-AND-MOBILE-READINESS.md`](docs/FIREBASE-AND-MOBILE-READINESS.md) for implementation details and limits.
 
 ## Architecture
 
@@ -99,17 +113,18 @@ See [`HYBRID_AI_IMPLEMENTATION.md`](HYBRID_AI_IMPLEMENTATION.md) and [`docs/TECH
                                    │
                   ┌────────────────┴────────────────┐
                   │                                 │
-         Local learning data                 Hybrid AI adapter
-      IndexedDB · cached content        ┌──────────┼───────────┐
-         queued sync work               │          │           │
-                                 Firebase AI   Chrome built-in  Clearly labelled
-                                 Logic SDK      AI, if available  server fallback
-                                     │
-                           on-device preference or
-                              configured cloud path
+         Local learning data                 Privacy-aware AI
+      IndexedDB · cached lessons            ┌──────────┴───────────┐
+      queued writes · Room                  │                      │
+                                     WebLLM Gemma local    Firebase AI Logic
+                                     WebGPU, prompt stays   Gemini cloud with
+                                     on this browser       explicit AI mode
+                  │
+       Optional account sync (opt-in per data type)
+            Firebase Auth → Firestore
 ```
 
-Local persistence and cloud inference are separate concerns: offline-capable app workflows do not imply that AI inference is available offline. AGNI also includes an AGNI API backed by Prisma/SQLite; that mirror is not Firebase Firestore.
+Local persistence, account sync, and AI inference are separate choices. AGNI also includes an AGNI API backed by Prisma/SQLite; that mirror is not Firebase Firestore.
 
 ## Technology
 
@@ -119,50 +134,50 @@ Local persistence and cloud inference are separate concerns: offline-capable app
 - Firebase JavaScript SDK: AI Logic, Authentication, App Check, Firestore, and Remote Config
 - Tailwind CSS, Zustand, and a progressive web app shell
 - Android companion under [`android/`](android/)
-- Shared-contract offline-first Android, iOS, and PWA workspace under [`mobile/`](mobile/)
+- iOS Swift package/source under [`ios/`](ios/)
 
 See [`package.json`](package.json) and the platform documentation for exact versions and setup.
 
 ## Run locally
 
-Requirements: Node.js 24 and npm (the CI toolchain).
+Requirements: Node.js 20 or newer and npm, pnpm, or Bun.
 
 ```bash
-npm ci
+npm install
 cp .env.example .env
-npm run db:generate
-npm run db:push
+npx prisma generate
+npx prisma db push
 npm run dev
 ```
 
 Open <http://localhost:3000>. If using SQLite, check that `DATABASE_URL` in `.env` points to a writable local database path. The example environment file contains placeholders only.
 
+## Verify and package a release
+
+`npm test` starts the built production server on port 3099 and checks the anonymous AI, sync, and Remote Config guards, App Check project-claim matching, sync payload validation, Studio attachment redaction, and that the source ZIP is not served from `public/`. Run `npm run build` first when running the tests directly.
+
+Run `./scripts/final-gate.sh` to execute typecheck, lint, production build, regression tests, and deterministic ZIP packaging. It writes `dist/agni-master.zip` and a SHA-256 sidecar; use `python3 scripts/verify-release.py dist/agni-master.zip` to recheck the embedded manifest. The release archive is not stored under `public/`.
+
+The database-backed rate limiter shares atomic counters across instances that use the same database. Deploy the added table before relying on persistence: SQLite installs can run `npx prisma db push`; PostgreSQL installs should apply the migration with `npm run db:deploy:postgres`. If the database/table is unavailable, the service falls back to per-process memory limits.
+
+After deployment, `./scripts/verify-live.sh https://your-domain.example` checks unauthenticated perimeter responses and confirms the source ZIP is not returned as a download. Firebase Console App Check metrics and enforcement remain a separate operator verification step.
+
 ## Configure Firebase
 
-1. Use the existing Firebase project `agni-f6867` and register or reuse the web app.
+The current `agni-f6867` web setup and live deployment checks are recorded in
+[`docs/DEPLOYMENT-STATUS.md`](docs/DEPLOYMENT-STATUS.md). The remaining web Auth
+setup is the Google OAuth support contact; the sign-in UI keeps that option
+hidden until it is configured.
+
+1. Select a Firebase project and register each target app (web, Android, and iOS).
 2. Enable Firebase AI Logic and select a supported provider in the Firebase console.
 3. Set the `NEXT_PUBLIC_FIREBASE_*` values from your registered web app in local environment configuration.
 4. Configure the Authentication providers and App Check provider required by your deployment.
 5. Review and deploy `firestore.rules` before using Firestore sync.
 6. Add and publish the Remote Config parameters used by the app if you need remotely managed defaults.
+7. Follow [`docs/FIREBASE-AND-MOBILE-READINESS.md`](docs/FIREBASE-AND-MOBILE-READINESS.md) before provisioning optional backend products.
 
 Never commit a production `.env`, service account key, private token, or App Check debug token. Client configuration and project provisioning do not prove that a model request or Firebase product operation succeeds; verify each service in the intended Firebase project.
-
-## Offline-first mobile workspace
-
-[`mobile/`](mobile/README.md) contains an additional, self-contained Android
-(Compose), iOS (SwiftUI), and installable PWA implementation. It shares its
-curriculum and algorithm contract across the clients and includes a Firebase
-Functions backend and a Firestore rules smoke test. The root Next.js app remains
-the main web application; the mobile PWA is a separate client and does not yet
-share the root app's sign-in or Firestore-sync adapter.
-
-Start with [`mobile/README.md`](mobile/README.md) and its
-[`feature parity report`](mobile/docs/FEATURE_PARITY.md). Offline learning works
-without Firebase configuration. Cloud sync and cloud AI require the mobile apps
-to be registered against the intended Firebase project and configured in the
-console. The mobile implementation does not yet include phone sign-in or Google
-sign-in on iOS.
 
 ## Security and known limits
 
@@ -181,15 +196,9 @@ Contributions from developers, educators, learners, and researchers are welcome.
 3. Run the checks for the area you changed.
 4. Open a pull request with a clear description and verification notes.
 
-## Verification
-
-Run `npm run typecheck`, `npm run lint`, `npm run test`, `npm run test:coverage` and `npm run build`. Coverage currently measures the shared mobile/PWA JavaScript algorithm suite, not the entire Next.js application. CI runs separate database and native build gates. The full Next.js service requires App Hosting or a Node server; GitHub Pages serves static content only.
-
 ## License
 
-The root application is distributed under the [MIT License](LICENSE). The
-separate offline-first mobile workspace is licensed under Apache-2.0; see
-[`mobile/LICENSE`](mobile/LICENSE) and [`mobile/NOTICE`](mobile/NOTICE).
+AGNI is distributed under the [MIT License](LICENSE).
 
 ## Links
 

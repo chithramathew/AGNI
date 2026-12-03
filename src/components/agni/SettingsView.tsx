@@ -21,6 +21,7 @@ import { Badge } from "@/components/ui/badge";
 import { useAgniStore } from "@/lib/store";
 import { getOnDeviceCapabilities } from "@/lib/hybrid-ai";
 import { toast } from "sonner";
+import { getAppCheckToken } from "@/lib/remote-config";
 
 export function SettingsView() {
   const user = useAgniStore((s) => s.user);
@@ -45,9 +46,10 @@ export function SettingsView() {
   async function save() {
     setSaving(true);
     try {
+      const appCheckToken = await getAppCheckToken();
       const r = await fetch("/api/remote-config", {
         method: "PATCH",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", ...(appCheckToken ? { "x-app-check": appCheckToken } : {}) },
         body: JSON.stringify({
           onDeviceEnabled: String(draft.onDeviceEnabled),
           onDeviceCharBudget: String(draft.onDeviceCharBudget),
@@ -56,6 +58,7 @@ export function SettingsView() {
           dailyGoalSessions: String(draft.dailyGoalSessions),
         }),
       });
+      if (!r.ok) throw new Error("Remote Config updates require an administrator account.");
       const d = (await r.json()) as typeof rc;
       setRemoteConfig(d);
       toast.success("Remote Config updated.");

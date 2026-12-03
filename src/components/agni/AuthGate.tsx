@@ -8,7 +8,7 @@
 
 "use client";
 
-import { useId, useRef, useState } from "react";
+import { useState } from "react";
 import Image from "next/image";
 import { motion } from "framer-motion";
 import { toast } from "sonner";
@@ -20,11 +20,12 @@ import { Cpu, Cloud, ShieldCheck, Flame, WifiOff, Loader2, KeyRound } from "luci
 import { useAgniStore } from "@/lib/store";
 import {
   agniSignIn,
-  agniSendPhoneCode,
-  EmailVerificationRequired,
   agniSignInWithGoogle,
+  agniSendPhoneCode,
   agniSignUp,
+  agniVerifyPhoneCode,
   authMode,
+  googleAuthEnabled,
   type AuthMode,
 } from "@/lib/firebase-auth";
 
@@ -41,7 +42,7 @@ function ModeBadge() {
       }`}
       title={
         mode === "firebase"
-          ? "Real Firebase Authentication — passwords, Google sign-in and verified ID tokens."
+          ? "Firebase Authentication with verified ID tokens."
           : "AGNI mirror session (no Firebase config in this environment). Fill NEXT_PUBLIC_FIREBASE_* in .env for real Firebase Auth."
       }
     >
@@ -64,20 +65,19 @@ function useAuthFlow() {
     setLoading(true);
     try {
       const useFirebase = mode === "firebase";
-      const firebasePassword = useFirebase ? password : undefined;
-      if (firebasePassword !== undefined && firebasePassword.length < 6) {
+      const passwordTrimmed = password.trim();
+      if (useFirebase && passwordTrimmed.length > 0 && passwordTrimmed.length < 6) {
         toast.error("Password too short — use at least 6 characters.");
         return;
       }
       const d =
         opts.intent === "signup"
-          ? await agniSignUp({ name: opts.name, email: opts.email, password: firebasePassword })
-          : await agniSignIn({ name: opts.name, email: opts.email, password: firebasePassword });
+          ? await agniSignUp({ name: opts.name, email: opts.email, password: useFirebase ? passwordTrimmed : undefined })
+          : await agniSignIn({ name: opts.name, email: opts.email, password: useFirebase ? passwordTrimmed : undefined });
       await setUser(d);
       toast.success(`Welcome, ${d.name}!`);
     } catch (err) {
-      if (err instanceof EmailVerificationRequired) toast.info(err.message);
-      else toast.error(err instanceof Error ? err.message : "Could not sign in");
+      toast.error(err instanceof Error ? err.message : "Could not sign in");
     } finally {
       setLoading(false);
     }
@@ -99,71 +99,43 @@ function useAuthFlow() {
   return { setUser, mode, password, setPassword, loading, googleLoading, submit, google };
 }
 
-function PhoneSignIn() {
-  const id = useId();
-  const challenge = useRef<HTMLDivElement>(null);
-  const setUser = useAgniStore((state) => state.setUser);
-  const [phone, setPhone] = useState("");
-  const [code, setCode] = useState("");
-  const [confirmCode, setConfirmCode] = useState<Awaited<ReturnType<typeof agniSendPhoneCode>> | null>(null);
-  const [busy, setBusy] = useState(false);
-
-  async function submit(event: React.FormEvent) {
-    event.preventDefault();
-    if (busy || !challenge.current) return;
-    setBusy(true);
-    try {
-      if (confirmCode) {
-        await setUser(await confirmCode(code.trim()));
-      } else {
-        const confirm = await agniSendPhoneCode(phone.trim(), challenge.current);
-        setConfirmCode(() => confirm);
-      }
-    } catch (error) {
-      const authError = (error as { code?: string }).code;
-      const message = authError === "auth/invalid-verification-code"
-        ? "The code is incorrect. Check the SMS and try again."
-        : authError === "auth/code-expired"
-          ? "The code expired. Request a new code."
-          : authError
-            ? "Phone sign-in could not complete. Try again later."
-            : error instanceof Error ? error.message : "Phone sign-in failed.";
-      toast.error(message);
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  return (
-    <details className="rounded-md border p-3">
-      <summary className="cursor-pointer text-sm font-semibold">Continue with phone</summary>
-      <form onSubmit={submit} className="mt-3 space-y-2">
-        <Label htmlFor={id}> {confirmCode ? "SMS verification code" : "Phone number with country code"}</Label>
-        {confirmCode ? (
-          <Input key="code" id={id} value={code} onChange={(event) => setCode(event.target.value)} autoComplete="one-time-code" inputMode="numeric" pattern="[0-9]{6}" required />
-        ) : (
-          <Input key="phone" id={id} type="tel" value={phone} onChange={(event) => setPhone(event.target.value)} autoComplete="tel" placeholder="+91…" required />
-        )}
-        <div ref={challenge} />
-        <Button type="submit" variant="outline" disabled={busy} className="w-full">
-          {confirmCode ? "Verify code" : "Send SMS code"}
-        </Button>
-        {confirmCode && (
-          <Button type="button" variant="ghost" disabled={busy} onClick={() => { setConfirmCode(null); setCode(""); }}>
-            Request a new code
-          </Button>
-        )}
-      </form>
-    </details>
-  );
-}
-
 /** The full-screen sign-in / guest choice (pre-onboarding gate). */
 export function SignIn() {
   const setGuestMode = useAgniStore((s) => s.setGuestMode);
   const [name, setName] = useState("Agni Learner");
   const [email, setEmail] = useState("learner@agni.app");
-  const { mode, password, setPassword, loading, googleLoading, submit, google } = useAuthFlow();
+  const [phoneNumber, setPhoneNumber] = useState("");
+  const [phoneCode, setPhoneCode] = useState("");
+  const [phoneCodeSent, setPhoneCodeSent] = useState(false);
+  const [phoneLoading, setPhoneLoading] = useState(false);
+  const { setUser, mode, password, setPassword, loading, googleLoading, submit, google } = useAuthFlow();
+
+  async function sendPhoneCode() {
+    setPhoneLoading(true);
+    try {
+      await agniSendPhoneCode(phoneNumber);
+      setPhoneCodeSent(true);
+      toast.success("Verification code sent.");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Could not send verification code");
+    } finally {
+      setPhoneLoading(false);
+    }
+  }
+
+  async function verifyPhoneCode(e: React.FormEvent) {
+    e.preventDefault();
+    setPhoneLoading(true);
+    try {
+      const user = await agniVerifyPhoneCode(phoneCode, name);
+      await setUser(user);
+      toast.success(`Welcome, ${user.name}!`);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Phone verification failed");
+    } finally {
+      setPhoneLoading(false);
+    }
+  }
 
   return (
     <div className="min-h-dvh bg-background relative overflow-hidden">
@@ -182,14 +154,13 @@ export function SignIn() {
             <span className="agni-flame-text">on-device first</span>.
           </h1>
           <p className="text-base leading-relaxed text-muted-foreground">
-            Powered by <strong>Firebase AI Logic</strong> hybrid inference — short prompts run
-            on-device with Gemini Nano, longer ones go to the cloud Gemini model. Every answer
-            is labelled with the engine that served it. No silent degradation, ever.
+            Choose local Gemma through WebLLM or Firebase AI Logic cloud Gemini. Local-first
+            keeps prompts on this device; cloud processing is an explicit setting.
           </p>
           <div className="grid grid-cols-2 gap-3 text-left sm:grid-cols-4">
             {[
-              { icon: Cpu, label: "On-device Gemini Nano" },
-              { icon: Cloud, label: "Cloud Gemini fallback" },
+              { icon: Cpu, label: "Local Gemma (WebLLM)" },
+              { icon: Cloud, label: "Optional cloud Gemini" },
               { icon: ShieldCheck, label: "App Check protected" },
               { icon: Flame, label: "Free & open source" },
             ].map(({ icon: Icon, label }) => (
@@ -215,7 +186,7 @@ export function SignIn() {
                   <h2 className="text-xl font-bold">Start learning free</h2>
                   <p className="mt-1 text-xs text-muted-foreground">
                     {mode === "firebase"
-                      ? "Secured by Firebase Authentication — your email + password, verified ID tokens and Google sign-in."
+                      ? "Firebase Authentication is active for email/password and phone verification."
                       : "Instant mirror account — XP, streaks, notes and classrooms sync to your signed-in devices."}
                   </p>
                 </div>
@@ -253,33 +224,64 @@ export function SignIn() {
                   {loading ? <Loader2 className="size-4 animate-spin" /> : <Flame className="size-4" />}
                   {loading ? "Igniting…" : "Enter AGNI"}
                 </Button>
-                {mode === "firebase" && (
-                  <Button type="button" variant="ghost" disabled={loading} className="w-full" onClick={(event) => {
-                    if (event.currentTarget.form?.reportValidity()) void submit(event, { email, name, intent: "signup" });
-                  }}>
-                    Create email account
-                  </Button>
-                )}
               </form>
               {mode === "firebase" && (
                 <>
-                  <div className="relative py-1 text-center">
-                    <span className="relative z-10 bg-card px-2 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-                      or
-                    </span>
-                    <span className="absolute inset-x-0 top-1/2 h-px bg-border" aria-hidden />
+                  {googleAuthEnabled && (
+                    <>
+                      <div className="relative py-1 text-center">
+                        <span className="relative z-10 bg-card px-2 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                          or
+                        </span>
+                        <span className="absolute inset-x-0 top-1/2 h-px bg-border" aria-hidden />
+                      </div>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        className="w-full font-semibold"
+                        onClick={google}
+                        disabled={googleLoading}
+                      >
+                        {googleLoading ? <Loader2 className="size-4 animate-spin" /> : <KeyRound className="size-4" />}
+                        Continue with Google
+                      </Button>
+                    </>
+                  )}
+                  <div className="space-y-2 rounded-xl border bg-background/60 p-3">
+                    <p className="text-xs font-semibold">Or use your phone</p>
+                    <div id="agni-phone-recaptcha" />
+                    {!phoneCodeSent ? (
+                      <div className="flex gap-2">
+                        <Input
+                          type="tel"
+                          value={phoneNumber}
+                          onChange={(e) => setPhoneNumber(e.target.value)}
+                          placeholder="+1 555 123 4567"
+                          autoComplete="tel"
+                          aria-label="Phone number with country code"
+                        />
+                        <Button type="button" variant="outline" onClick={sendPhoneCode} disabled={phoneLoading || !phoneNumber.trim()}>
+                          {phoneLoading ? <Loader2 className="size-4 animate-spin" /> : "Send code"}
+                        </Button>
+                      </div>
+                    ) : (
+                      <form onSubmit={verifyPhoneCode} className="flex gap-2">
+                        <Input
+                          value={phoneCode}
+                          onChange={(e) => setPhoneCode(e.target.value)}
+                          placeholder="SMS verification code"
+                          inputMode="numeric"
+                          autoComplete="one-time-code"
+                          aria-label="SMS verification code"
+                          required
+                        />
+                        <Button type="submit" disabled={phoneLoading || !phoneCode.trim()}>
+                          {phoneLoading ? <Loader2 className="size-4 animate-spin" /> : "Verify"}
+                        </Button>
+                      </form>
+                    )}
+                    <p className="text-[10px] text-muted-foreground">Include the country code. SMS delivery and fees depend on your carrier.</p>
                   </div>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    className="w-full font-semibold"
-                    onClick={google}
-                    disabled={googleLoading}
-                  >
-                    {googleLoading ? <Loader2 className="size-4 animate-spin" /> : <KeyRound className="size-4" />}
-                    Continue with Google
-                  </Button>
-                  <PhoneSignIn />
                 </>
               )}
               <div className="relative py-1 text-center">
@@ -359,7 +361,7 @@ export function AccountGate({
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="gate-email" className="text-xs font-semibold">Email</Label>
-              <Input id="gate-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" maxLength={200} required={mode === "firebase"} />
+              <Input id="gate-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" maxLength={200} />
             </div>
             {mode === "firebase" && (
               <div className="space-y-1.5">
@@ -369,7 +371,6 @@ export function AccountGate({
                   type="password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  required
                   minLength={6}
                   maxLength={128}
                   placeholder="At least 6 characters"
@@ -381,19 +382,12 @@ export function AccountGate({
               {loading ? <Loader2 className="size-4 animate-spin" /> : <Flame className="size-4" />}
               {loading ? "Igniting…" : "Create free account"}
             </Button>
-            {mode === "firebase" && (
-              <Button type="button" variant="ghost" disabled={loading} className="w-full" onClick={(event) => {
-                if (event.currentTarget.form?.reportValidity()) void submit(event, { email, name, intent: "signin" });
-              }}>
-                Sign in with email
-              </Button>
-            )}
             <p className="text-center text-[10px] text-muted-foreground">
               {mode === "firebase"
-                ? "Secured by Firebase Authentication — passwords and Google sign-in."
+                ? "Secured by Firebase Authentication."
                 : "Instant mirror account. Add NEXT_PUBLIC_FIREBASE_* to .env for real Firebase Auth + Google sign-in."}
             </p>
-            {mode === "firebase" && (
+            {googleAuthEnabled && (
               <Button
                 type="button"
                 variant="outline"
@@ -407,7 +401,6 @@ export function AccountGate({
               </Button>
             )}
           </form>
-          {mode === "firebase" && <PhoneSignIn />}
         </CardContent>
       </Card>
     </div>
