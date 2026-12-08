@@ -52,7 +52,7 @@ jobs:
           test "$(git rev-parse "$RELEASE_TAG^{commit}")" = "$(git rev-parse HEAD)"
 
       - name: Set up Node.js
-        uses: actions/setup-node@v7.2.0
+        uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
           cache: npm
