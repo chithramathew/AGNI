@@ -102,7 +102,7 @@ jobs:
           cache-to: type=gha,mode=max
 
       - name: Publish GitHub Release and verified archive
-        uses: softprops/action-gh-release@v3.0.5
+        uses: softprops/action-gh-release@v3.0.6
         with:
           tag_name: ${{ steps.release.outputs.tag }}
           files: |
